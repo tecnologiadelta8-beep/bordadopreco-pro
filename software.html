@@ -365,7 +365,7 @@
                 <label>HWID — código da máquina</label>
                 <input type="text" id="cmp-hwid" placeholder="Cole o HWID (pode enviar depois)" style="text-transform:uppercase;font-family:monospace;">
                 <p style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">
-                  Ainda não baixou/instalou? Pode deixar em branco e enviar o HWID depois pelo WhatsApp ou no comprovante.
+                  Ainda não baixou/instalou? Pode deixar em branco e enviar o HWID depois pelo chat deste pedido (abaixo).
                   O suporte precisa do HWID para gerar a chave de ativação.
                 </p>
               </div>
@@ -396,7 +396,7 @@
             <p style="margin:0;font-size:0.9rem;color:#92400e;line-height:1.5;">
               <i class="fas fa-info-circle"></i>
               <strong>HWID ainda não informado.</strong>
-              Depois de baixar e instalar o programa, copie o HWID no botão ATIVAR e envie pelo WhatsApp ou junto com o comprovante.
+              Depois de baixar e instalar o programa, copie o HWID no botão ATIVAR e envie pelo chat deste pedido (abaixo).
               Sem o HWID o suporte não gera a chave de ativação.
             </p>
           </div>
@@ -1481,7 +1481,7 @@
         document.getElementById('compra-etapa2').scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (err) {
         console.error(err);
-        showMsg('msg-compra', 'Não foi possível gerar o pedido: ' + (err.message || err) + '. Use o WhatsApp se precisar.', false);
+        showMsg('msg-compra', 'Não foi possível gerar o pedido: ' + (err.message || err) + '. Tente de novo ou use o chat de suporte.', false);
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-file-invoice"></i> Gerar Pedido';
@@ -1533,8 +1533,8 @@
 
         showMsg('msg-comprovante',
           comprovanteUrl
-            ? 'Comprovante enviado! Aguarde a chave de liberação pelo WhatsApp.'
-            : 'Pedido finalizado. Envie o comprovante depois pelo WhatsApp informando o código ' + pedidoAtual.codigo + '.',
+            ? 'Comprovante enviado! Acompanhe e fale com o suporte pelo chat deste pedido (abaixo). A chave será liberada por aqui.'
+            : 'Pedido finalizado. Envie o comprovante pelo campo acima quando puder, ou fale com o suporte no chat deste pedido. Código: ' + pedidoAtual.codigo + '.',
           true);
 
         if (btn) btn.style.display = 'none';
@@ -1672,7 +1672,7 @@
         console.error(err);
         var msg = (err && err.message) || String(err);
         if (/pedido_mensagens|does not exist|relation/i.test(msg)) {
-          showMsg('msg-chat', 'Chat ainda não ativado no servidor. Rode o SQL de pedido_mensagens ou use o WhatsApp.', false);
+          showMsg('msg-chat', 'Chat ainda não ativado no servidor. Rode o SQL de pedido_mensagens no Supabase.', false);
         } else {
           showMsg('msg-chat', 'Não foi possível enviar: ' + msg, false);
         }

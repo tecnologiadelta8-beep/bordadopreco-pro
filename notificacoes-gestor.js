@@ -22,6 +22,8 @@
     interesse:    { cor: '#ea580c', label: 'Interesse / Lead', icone: 'fa-handshake' },
     software:     { cor: '#059669', label: 'Software',         icone: 'fa-box' },
     fotos:        { cor: '#0284c7', label: 'Foto recebida',    icone: 'fa-images' },
+    pedido_chat:  { cor: '#0d9488', label: 'Mensagem pedido',  icone: 'fa-comment-dots' },
+    pagamento:    { cor: '#16a34a', label: 'Pagamento',        icone: 'fa-money-bill' },
     sistema:      { cor: '#64748b', label: 'Sistema',          icone: 'fa-info-circle' }
   };
 
@@ -330,6 +332,32 @@
               'Interesse: ' + (l.nome || 'cliente'),
               (l.telefone || '') + (l.mensagem ? ' · ' + String(l.mensagem).slice(0, 70) : ''),
               { id: l.id, origem: l.origem || '' }
+            );
+          });
+        }
+      } catch (_) {}
+
+      // --- Mensagens do pedido (cliente → gestor) ---
+      try {
+        var rM = await sb.from('pedido_mensagens')
+          .select('id, codigo, texto, de, lida, criado_em, pedido_id')
+          .eq('de', 'cliente')
+          .order('criado_em', { ascending: false })
+          .limit(30);
+        if (rM && rM.data) {
+          rM.data.forEach(function (m) {
+            if (jaViu('pedido_chat', m.id)) return;
+            var t = Date.parse(m.criado_em || '') || 0;
+            if (t && (Date.now() - t) > 7 * 24 * 3600 * 1000) {
+              marcarSeen('pedido_chat', m.id);
+              return;
+            }
+            marcarSeen('pedido_chat', m.id);
+            add(
+              'pedido_chat',
+              'Mensagem no pedido ' + (m.codigo || ''),
+              String(m.texto || '').slice(0, 100),
+              { id: m.id, pedido_id: m.pedido_id, codigo: m.codigo, tab: 'pedidos' }
             );
           });
         }

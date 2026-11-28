@@ -604,6 +604,26 @@
         </thead>
         <tbody id="lista-pedidos"></tbody>
       </table>
+
+      <!-- Chat do pedido (cliente ↔ gestor) -->
+      <div id="pedido-chat-panel" style="display:none;margin-top:18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;color:#0a1f4d;font-size:1.05rem;">
+            <i class="fas fa-comments"></i> Conversa —
+            <span id="pch-titulo">pedido</span>
+          </h3>
+          <button type="button" class="btn-sm" onclick="fecharPedidoChat()">Fechar</button>
+        </div>
+        <p id="pch-meta" style="font-size:0.85rem;color:#64748b;margin:0 0 10px;"></p>
+        <div id="pch-lista" style="max-height:280px;overflow-y:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;min-height:90px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="pch-texto" placeholder="Resposta ao cliente (ex: chave de liberação...)" style="flex:1;min-width:200px;padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px;">
+          <button type="button" class="btn btn-primary" id="pch-enviar" onclick="enviarPedidoChat()">
+            <i class="fas fa-paper-plane"></i> Responder
+          </button>
+        </div>
+        <div id="msg-pch" class="msg" style="margin-top:8px;"></div>
+      </div>
     </div>
 
     <!-- NUVEM (estilo IBN / Compre Diamantino) -->
@@ -1454,6 +1474,7 @@
             : '—';
           const st = p.status || 'pendente';
           const codigo = p.codigo ? '<br><code style="font-size:0.75rem;background:#f1f5f9;padding:1px 5px;border-radius:4px;">' + p.codigo + '</code>' : '';
+          const codEsc = (p.codigo || '').replace(/'/g, "\\'");
           return '<tr>' +
             '<td style="font-size:0.85rem">' + dataStr + '</td>' +
             '<td><strong>' + (p.nome || '') + '</strong><br><span style="font-size:0.8rem;color:#64748b">' + (p.telefone || '') + '</span>' + codigo + '</td>' +
@@ -1464,6 +1485,7 @@
             '<td>' + comp + '</td>' +
             '<td>' + st + '</td>' +
             '<td style="white-space:nowrap">' +
+              '<button class="btn-sm" onclick="abrirPedidoChat(\'' + p.id + '\',\'' + codEsc + '\',\'' + (p.nome || '').replace(/'/g, "\\'") + '\',\'' + (p.telefone || '').replace(/'/g, "\\'") + '\')"><i class="fas fa-comments"></i></button> ' +
               (st !== 'liberado' ? '<button class="btn-sm" onclick="marcarPedido(\'' + p.id + '\',\'pago\')">Pago</button> ' : '') +
               (st !== 'liberado' ? '<button class="btn-sm" onclick="marcarPedido(\'' + p.id + '\',\'liberado\')">Liberado</button>' : '') +
             '</td></tr>';
@@ -1478,6 +1500,102 @@
       if (window.JdcNotif) JdcNotif.add('pagamento', 'Pedido ' + status, 'Pedido atualizado no painel');
       carregarPedidos();
     }
+
+    // ===== Chat do pedido =====
+    var _pch = { id: null, codigo: null, poll: null };
+
+    function fecharPedidoChat() {
+      var panel = document.getElementById('pedido-chat-panel');
+      if (panel) panel.style.display = 'none';
+      if (_pch.poll) { clearInterval(_pch.poll); _pch.poll = null; }
+      _pch.id = null; _pch.codigo = null;
+    }
+
+    window.fecharPedidoChat = fecharPedidoChat;
+
+    window.abrirPedidoChat = async function (id, codigo, nome, telefone) {
+      _pch.id = id || null;
+      _pch.codigo = codigo || null;
+      var panel = document.getElementById('pedido-chat-panel');
+      if (!panel) return;
+      panel.style.display = 'block';
+      document.getElementById('pch-titulo').textContent = (codigo || id || 'pedido');
+      document.getElementById('pch-meta').textContent = (nome || '') + (telefone ? ' · ' + telefone : '');
+      document.getElementById('msg-pch').className = 'msg';
+      document.getElementById('msg-pch').textContent = '';
+      await carregarPedidoChat();
+      if (_pch.poll) clearInterval(_pch.poll);
+      _pch.poll = setInterval(carregarPedidoChat, 10000);
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    async function carregarPedidoChat() {
+      var box = document.getElementById('pch-lista');
+      if (!box || (!_pch.id && !_pch.codigo)) return;
+      try {
+        var q = sb().from('pedido_mensagens').select('id, de, texto, criado_em, lida').order('criado_em', { ascending: true }).limit(100);
+        if (_pch.id) q = q.eq('pedido_id', _pch.id);
+        else q = q.eq('codigo', _pch.codigo);
+        var { data, error } = await q;
+        if (error) {
+          box.innerHTML = '<p style="color:#b91c1c;font-size:0.85rem;">' + error.message + ' — rode o SQL sql-pedido-mensagens.sql</p>';
+          return;
+        }
+        if (!data || !data.length) {
+          box.innerHTML = '<p style="color:#94a3b8;font-size:0.85rem;text-align:center;margin:0;">Nenhuma mensagem ainda.</p>';
+          return;
+        }
+        // marca como lidas as do cliente
+        var idsCliente = data.filter(function (m) { return m.de === 'cliente' && !m.lida; }).map(function (m) { return m.id; });
+        if (idsCliente.length) {
+          try { await sb().from('pedido_mensagens').update({ lida: true }).in('id', idsCliente); } catch (e) {}
+        }
+        box.innerHTML = data.map(function (m) {
+          var eu = m.de === 'gestor';
+          var hora = m.criado_em ? new Date(m.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+          return '<div style="margin-bottom:10px;display:flex;justify-content:' + (eu ? 'flex-end' : 'flex-start') + ';">' +
+            '<div style="max-width:85%;padding:10px 12px;border-radius:12px;background:' + (eu ? '#0a1f4d' : '#fff') +
+            ';color:' + (eu ? '#fff' : '#0a1f4d') + ';border:1px solid ' + (eu ? '#0a1f4d' : '#e2e8f0') + ';">' +
+            '<div style="font-size:0.7rem;opacity:0.75;margin-bottom:3px;">' + (eu ? 'Você (gestor)' : 'Cliente') + (hora ? ' · ' + hora : '') + '</div>' +
+            '<div style="font-size:0.92rem;line-height:1.45;white-space:pre-wrap;word-break:break-word;">' +
+            String(m.texto || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') +
+            '</div></div></div>';
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      } catch (e) {
+        box.innerHTML = '<p style="color:#b91c1c;">' + (e.message || e) + '</p>';
+      }
+    }
+
+    window.enviarPedidoChat = async function () {
+      var input = document.getElementById('pch-texto');
+      var texto = (input && input.value || '').trim();
+      var msgEl = document.getElementById('msg-pch');
+      if (!texto) {
+        if (msgEl) { msgEl.className = 'msg err'; msgEl.textContent = 'Digite a resposta.'; msgEl.style.display = 'block'; }
+        return;
+      }
+      if (!_pch.id && !_pch.codigo) return;
+      var btn = document.getElementById('pch-enviar');
+      if (btn) btn.disabled = true;
+      try {
+        var { error } = await sb().from('pedido_mensagens').insert({
+          pedido_id: _pch.id || null,
+          codigo: _pch.codigo || null,
+          de: 'gestor',
+          texto: texto,
+          lida: false
+        });
+        if (error) throw error;
+        if (input) input.value = '';
+        if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = 'Resposta enviada.'; msgEl.style.display = 'block'; }
+        await carregarPedidoChat();
+      } catch (err) {
+        if (msgEl) { msgEl.className = 'msg err'; msgEl.textContent = err.message || String(err); msgEl.style.display = 'block'; }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
 
     // ===== NUVEM (celular / PC / tablet) =====
     function nuvemMsg(texto, ok) {

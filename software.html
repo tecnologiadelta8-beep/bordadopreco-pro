@@ -488,7 +488,54 @@
             </button>
             <div id="msg-comprovante" class="msg-sw" style="margin-top:10px;"></div>
           </div>
+
+          <!-- Conversa privada do pedido (cliente ↔ suporte) — sem login -->
+          <div id="cmp-chat-box" style="margin-top:18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">
+            <p style="font-weight:700;color:#0a1f4d;margin:0 0 6px;font-size:1.05rem;">
+              <i class="fas fa-comments"></i> Fale com o suporte deste pedido
+            </p>
+            <p style="font-size:0.85rem;color:#64748b;margin:0 0 12px;line-height:1.45;">
+              Envie o HWID, uma dúvida ou o comprovante por texto. O suporte responde aqui.
+              Guarde o código do pedido para voltar depois.
+            </p>
+            <div id="cmp-chat-lista" style="max-height:260px;overflow-y:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;min-height:80px;">
+              <p style="color:#94a3b8;font-size:0.85rem;margin:0;text-align:center;">Nenhuma mensagem ainda.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="cmp-chat-texto" placeholder="Ex: meu HWID é ABC123..." style="flex:1;min-width:180px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:0.95rem;font-family:inherit;">
+              <button type="button" id="cmp-chat-enviar" class="btn btn-primary" style="white-space:nowrap;">
+                <i class="fas fa-paper-plane"></i> Enviar
+              </button>
+            </div>
+            <div id="msg-chat" class="msg-sw" style="margin-top:8px;"></div>
+          </div>
         </div>
+      </section>
+
+      <!-- Retomar conversa de um pedido já gerado (sem estresse: só código + telefone) -->
+      <section class="sw-section" id="retomar-pedido" style="margin-top:8px;">
+        <details style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;">
+          <summary style="cursor:pointer;font-weight:700;color:#0a1f4d;list-style:none;display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-undo"></i> Já tenho um pedido — abrir conversa
+          </summary>
+          <p style="font-size:0.85rem;color:#64748b;margin:12px 0 10px;">
+            Digite o código do pedido e o mesmo telefone usado na compra.
+          </p>
+          <div class="form-grid-sw">
+            <div>
+              <label>Código do pedido</label>
+              <input type="text" id="ret-codigo" placeholder="JDC-12345678" style="text-transform:uppercase;">
+            </div>
+            <div>
+              <label>Telefone</label>
+              <input type="tel" id="ret-tel" placeholder="mesmo telefone do pedido">
+            </div>
+          </div>
+          <button type="button" id="ret-abrir" class="btn btn-primary" style="margin-top:12px;">
+            <i class="fas fa-comments"></i> Abrir conversa
+          </button>
+          <div id="msg-retomar" class="msg-sw" style="margin-top:8px;"></div>
+        </details>
       </section>
 
       <!-- Tenho interesse -->
@@ -1508,6 +1555,248 @@
     var btnDepois = document.getElementById('btn-comprovante-depois');
     if (btnDepois) {
       btnDepois.addEventListener('click', function () { enviarComprovante(false); });
+    }
+
+    // ===== Chat privado do pedido (sem login) =====
+    var chatPollTimer = null;
+    var CHAT_KEY = 'jdc_pedido_chat';
+
+    function salvarPedidoLocal(p) {
+      try {
+        if (!p) return;
+        localStorage.setItem(CHAT_KEY, JSON.stringify({
+          id: p.id, codigo: p.codigo, nome: p.nome, telefone: p.telefone, em: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function carregarPedidoLocal() {
+      try {
+        var raw = localStorage.getItem(CHAT_KEY);
+        if (!raw) return null;
+        var o = JSON.parse(raw);
+        // mantém por 30 dias
+        if (o && o.em && (Date.now() - o.em) < 30 * 24 * 3600 * 1000) return o;
+      } catch (e) {}
+      return null;
+    }
+
+    function escapeChat(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderChatMensagens(lista) {
+      var box = document.getElementById('cmp-chat-lista');
+      if (!box) return;
+      if (!lista || !lista.length) {
+        box.innerHTML = '<p style="color:#94a3b8;font-size:0.85rem;margin:0;text-align:center;">Nenhuma mensagem ainda. Envie o HWID ou uma dúvida.</p>';
+        return;
+      }
+      box.innerHTML = lista.map(function (m) {
+        var eu = m.de === 'cliente';
+        var hora = m.criado_em ? new Date(m.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        return '<div style="margin-bottom:10px;display:flex;justify-content:' + (eu ? 'flex-end' : 'flex-start') + ';">' +
+          '<div style="max-width:85%;padding:10px 12px;border-radius:12px;background:' + (eu ? '#0a1f4d' : '#fff') +
+          ';color:' + (eu ? '#fff' : '#0a1f4d') + ';border:1px solid ' + (eu ? '#0a1f4d' : '#e2e8f0') + ';">' +
+          '<div style="font-size:0.7rem;opacity:0.75;margin-bottom:3px;">' + (eu ? 'Você' : 'Suporte JDC') + (hora ? ' · ' + hora : '') + '</div>' +
+          '<div style="font-size:0.92rem;line-height:1.45;white-space:pre-wrap;word-break:break-word;">' + escapeChat(m.texto) + '</div>' +
+          '</div></div>';
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function carregarChat() {
+      var client = sb();
+      if (!client || !pedidoAtual) return;
+      try {
+        var q = client.from('pedido_mensagens').select('id, de, texto, criado_em').order('criado_em', { ascending: true }).limit(100);
+        if (pedidoAtual.id) q = q.eq('pedido_id', pedidoAtual.id);
+        else if (pedidoAtual.codigo) q = q.eq('codigo', pedidoAtual.codigo);
+        else return;
+        var { data, error } = await q;
+        if (error) {
+          // tabela ainda não criada
+          if (/relation|does not exist|pedido_mensagens/i.test(error.message || '')) {
+            renderChatMensagens([]);
+            return;
+          }
+          console.warn(error);
+          return;
+        }
+        renderChatMensagens(data || []);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    async function enviarChat() {
+      var client = sb();
+      var input = document.getElementById('cmp-chat-texto');
+      var texto = (input && input.value || '').trim();
+      if (!client || !pedidoAtual) {
+        showMsg('msg-chat', 'Gere o pedido antes de enviar mensagem.', false);
+        return;
+      }
+      if (!texto) {
+        showMsg('msg-chat', 'Digite uma mensagem.', false);
+        return;
+      }
+      var btn = document.getElementById('cmp-chat-enviar');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
+      try {
+        var row = {
+          pedido_id: pedidoAtual.id || null,
+          codigo: pedidoAtual.codigo || null,
+          de: 'cliente',
+          texto: texto,
+          lida: false
+        };
+        var { error } = await client.from('pedido_mensagens').insert(row);
+        if (error) throw error;
+
+        // Se a mensagem parece HWID (sem espaços, curta, alfanumérica), grava no pedido
+        var talvezHwid = texto.replace(/\s/g, '');
+        if (talvezHwid.length >= 6 && talvezHwid.length <= 64 && /^[A-Za-z0-9\-_]+$/.test(talvezHwid) && pedidoAtual.id) {
+          try {
+            await client.from('pedidos_compra').update({ hwid: talvezHwid.toUpperCase() }).eq('id', pedidoAtual.id);
+            pedidoAtual.hwid = talvezHwid.toUpperCase();
+          } catch (eH) {}
+        }
+
+        if (input) input.value = '';
+        showMsg('msg-chat', 'Mensagem enviada.', true);
+        await carregarChat();
+      } catch (err) {
+        console.error(err);
+        var msg = (err && err.message) || String(err);
+        if (/pedido_mensagens|does not exist|relation/i.test(msg)) {
+          showMsg('msg-chat', 'Chat ainda não ativado no servidor. Rode o SQL de pedido_mensagens ou use o WhatsApp.', false);
+        } else {
+          showMsg('msg-chat', 'Não foi possível enviar: ' + msg, false);
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar'; }
+      }
+    }
+
+    function iniciarChatPoll() {
+      if (chatPollTimer) clearInterval(chatPollTimer);
+      carregarChat();
+      chatPollTimer = setInterval(carregarChat, 12000);
+    }
+
+    var btnChat = document.getElementById('cmp-chat-enviar');
+    if (btnChat) btnChat.addEventListener('click', enviarChat);
+    var inpChat = document.getElementById('cmp-chat-texto');
+    if (inpChat) {
+      inpChat.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); enviarChat(); }
+      });
+    }
+
+    // Após gerar pedido, salva local e inicia chat
+    var _setPedidoOriginal = null;
+    function ativarChatDoPedido(p) {
+      if (!p) return;
+      pedidoAtual = p;
+      salvarPedidoLocal(p);
+      document.getElementById('compra-etapa1').style.display = 'none';
+      document.getElementById('compra-etapa2').style.display = 'block';
+      iniciarChatPoll();
+    }
+
+    // Hook: quando pedido é gerado com sucesso, inicia chat
+    // (pedidoAtual já é setado no submit — só precisamos chamar iniciarChatPoll)
+    var formCompraEl = document.getElementById('form-compra');
+    if (formCompraEl) {
+      formCompraEl.addEventListener('submit', function () {
+        // após o fluxo async do submit, poll começa quando etapa2 aparecer
+        setTimeout(function () {
+          if (pedidoAtual && pedidoAtual.codigo) {
+            salvarPedidoLocal(pedidoAtual);
+            iniciarChatPoll();
+          }
+        }, 1500);
+      });
+    }
+
+    // Retomar pedido: código + telefone
+    var btnRet = document.getElementById('ret-abrir');
+    if (btnRet) {
+      btnRet.addEventListener('click', async function () {
+        var client = sb();
+        var codigo = ((document.getElementById('ret-codigo') || {}).value || '').trim().toUpperCase();
+        var tel = ((document.getElementById('ret-tel') || {}).value || '').trim();
+        if (!codigo || !tel) {
+          showMsg('msg-retomar', 'Informe o código e o telefone.', false);
+          return;
+        }
+        if (!client) {
+          showMsg('msg-retomar', 'Erro de conexão.', false);
+          return;
+        }
+        btnRet.disabled = true;
+        btnRet.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Buscando...';
+        try {
+          var telDig = tel.replace(/\D/g, '');
+          var { data, error } = await client
+            .from('pedidos_compra')
+            .select('id, codigo, nome, telefone, email, hwid, valor, software_nome, status')
+            .ilike('codigo', codigo)
+            .limit(5);
+          if (error) throw error;
+          var achou = (data || []).find(function (p) {
+            var pDig = String(p.telefone || '').replace(/\D/g, '');
+            return pDig.slice(-8) === telDig.slice(-8) || pDig === telDig;
+          });
+          if (!achou) {
+            showMsg('msg-retomar', 'Pedido não encontrado com esse código e telefone.', false);
+            return;
+          }
+          pedidoAtual = {
+            id: achou.id,
+            codigo: achou.codigo || codigo,
+            nome: achou.nome,
+            telefone: achou.telefone,
+            email: achou.email || '',
+            hwid: achou.hwid || '',
+            valor: achou.valor,
+            softwareNome: achou.software_nome || ''
+          };
+          // preenche resumo etapa 2
+          var el;
+          el = document.getElementById('cmp-codigo-topo'); if (el) el.textContent = pedidoAtual.codigo;
+          el = document.getElementById('cmp-codigo'); if (el) el.textContent = pedidoAtual.codigo;
+          el = document.getElementById('cmp-nome-software'); if (el) el.textContent = pedidoAtual.softwareNome || '—';
+          el = document.getElementById('cmp-valor');
+          if (el) el.textContent = pedidoAtual.valor != null
+            ? ('R$ ' + Number(pedidoAtual.valor).toFixed(2).replace('.', ',')) : '—';
+          el = document.getElementById('cmp-pix-referencia'); if (el) el.textContent = pedidoAtual.codigo;
+          el = document.getElementById('cmp-pix-ref-info'); if (el) el.textContent = pedidoAtual.codigo;
+          document.getElementById('compra-etapa1').style.display = 'none';
+          document.getElementById('compra-etapa2').style.display = 'block';
+          salvarPedidoLocal(pedidoAtual);
+          iniciarChatPoll();
+          document.getElementById('cmp-chat-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showMsg('msg-retomar', 'Conversa aberta para o pedido ' + pedidoAtual.codigo + '.', true);
+        } catch (err) {
+          showMsg('msg-retomar', 'Erro: ' + (err.message || err), false);
+        } finally {
+          btnRet.disabled = false;
+          btnRet.innerHTML = '<i class="fas fa-comments"></i> Abrir conversa';
+        }
+      });
+    }
+
+    // Se já tinha pedido neste aparelho, oferece retomar em silêncio (preenche campos)
+    var salvo = carregarPedidoLocal();
+    if (salvo && salvo.codigo) {
+      var rc = document.getElementById('ret-codigo');
+      var rt = document.getElementById('ret-tel');
+      if (rc && !rc.value) rc.value = salvo.codigo;
+      if (rt && !rt.value && salvo.telefone) rt.value = salvo.telefone;
     }
   })();
 

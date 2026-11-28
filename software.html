@@ -335,6 +335,14 @@
           <div id="compra-preco-box" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
             <div style="font-weight:700;color:#0a1f4d;font-size:1.15rem;" id="compra-preco-txt">Valor: —</div>
           </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center;">
+            <button type="button" class="btn btn-outline" id="cmp-btn-ja-cliente" style="border-color:#0a1f4d;color:#0a1f4d;">
+              <i class="fas fa-user-check"></i> Já sou cliente
+            </button>
+            <span id="cmp-cliente-status" style="font-size:0.85rem;color:#64748b;display:none;"></span>
+          </div>
+
           <form id="form-compra">
             <div class="form-grid-sw">
               <div>
@@ -345,9 +353,13 @@
                 <label>WhatsApp / Telefone *</label>
                 <input type="tel" id="cmp-tel" required placeholder="+55 65 99999-9999" autocomplete="tel">
               </div>
-              <div class="form-full">
-                <label>E-mail (opcional)</label>
+              <div>
+                <label>E-mail</label>
                 <input type="email" id="cmp-email" placeholder="seu@email.com" autocomplete="email">
+              </div>
+              <div>
+                <label>Data de nascimento</label>
+                <input type="text" id="cmp-nascimento" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="bday">
               </div>
               <div class="form-full">
                 <label>HWID — código da máquina (vai para o gestor/suporte) *</label>
@@ -355,6 +367,7 @@
                 <p style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">Sem o HWID o suporte não consegue gerar a chave de ativação.</p>
               </div>
             </div>
+            <input type="hidden" id="cmp-cliente-id" value="">
             <button type="submit" class="btn btn-primary" id="cmp-btn" style="margin-top:14px;">
               <i class="fas fa-file-invoice"></i> Gerar Pedido
             </button>
@@ -468,6 +481,14 @@
         <p style="color:#64748b;margin-bottom:16px;font-size:0.95rem;">
           Ainda não vai comprar agora? Deixe nome e WhatsApp que entramos em contato.
         </p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center;">
+          <button type="button" class="btn btn-outline" id="int-btn-ja-cliente" style="border-color:#0a1f4d;color:#0a1f4d;">
+            <i class="fas fa-user-check"></i> Já sou cliente
+          </button>
+          <span id="int-cliente-status" style="font-size:0.85rem;color:#64748b;display:none;"></span>
+        </div>
+
         <form id="form-interesse">
           <div class="form-grid-sw">
             <div>
@@ -478,11 +499,20 @@
               <label>WhatsApp / Telefone *</label>
               <input type="tel" id="int-tel" required placeholder="(65) 99999-9999" autocomplete="tel">
             </div>
+            <div>
+              <label>E-mail</label>
+              <input type="email" id="int-email" placeholder="seu@email.com" autocomplete="email">
+            </div>
+            <div>
+              <label>Data de nascimento</label>
+              <input type="text" id="int-nascimento" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="bday">
+            </div>
             <div class="form-full">
-              <label>Mensagem (opcional)</label>
+              <label>Mensagem</label>
               <textarea id="int-msg" placeholder="Quero saber preço, formas de pagamento, se tem suporte..."></textarea>
             </div>
           </div>
+          <input type="hidden" id="int-cliente-id" value="">
           <button type="submit" class="btn btn-primary" style="margin-top:14px;">
             <i class="fas fa-paper-plane"></i> Enviar interesse
           </button>
@@ -503,6 +533,14 @@
         <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;">
 
         <h3 style="font-size:1rem;color:#0a1f4d;margin-bottom:12px;">Enviar uma dúvida</h3>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center;">
+          <button type="button" class="btn btn-outline" id="duv-btn-ja-cliente" style="border-color:#0a1f4d;color:#0a1f4d;">
+            <i class="fas fa-user-check"></i> Já sou cliente
+          </button>
+          <span id="duv-cliente-status" style="font-size:0.85rem;color:#64748b;display:none;"></span>
+        </div>
+
         <form id="form-duvida">
           <div class="form-grid-sw">
             <div>
@@ -513,12 +551,20 @@
               <label>WhatsApp / Telefone *</label>
               <input type="tel" id="duv-tel" required placeholder="(65) 99999-9999" autocomplete="tel">
             </div>
+            <div>
+              <label>E-mail</label>
+              <input type="email" id="duv-email" placeholder="seu@email.com" autocomplete="email">
+            </div>
+            <div>
+              <label>Data de nascimento</label>
+              <input type="text" id="duv-nascimento" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="bday">
+            </div>
             <div class="form-full">
               <label>Sua pergunta *</label>
               <textarea id="duv-pergunta" required placeholder="Ex: Como gero o orçamento em PDF?"></textarea>
             </div>
             <div class="form-full">
-              <label>Foto (opcional)</label>
+              <label>Foto</label>
               <div id="duv-foto-zone" style="border:2px dashed #cbd5e1;border-radius:12px;padding:12px;background:#f8fafc;">
                 <input type="file" id="duv-foto-file" accept="image/*" capture="environment" style="padding:8px;border:1px solid #e2e8f0;border-radius:8px;width:100%;background:#fff;">
                 <p style="font-size:0.75rem;color:#94a3b8;margin-top:8px;line-height:1.4;">
@@ -530,6 +576,7 @@
               </div>
             </div>
           </div>
+          <input type="hidden" id="duv-cliente-id" value="">
           <button type="submit" class="btn btn-primary" style="margin-top:14px;">
             <i class="fas fa-paper-plane"></i> Enviar dúvida
           </button>
@@ -628,19 +675,268 @@
       if (!raw) return;
       const s = JSON.parse(raw);
       if (s && s.nome) {
-        ['int-nome', 'duv-nome'].forEach(function (id) {
+        ['cmp-nome', 'int-nome', 'duv-nome'].forEach(function (id) {
           const el = document.getElementById(id);
           if (el && !el.value) el.value = s.nome;
         });
       }
       if (s && (s.telefone || s.whatsapp)) {
         const tel = s.telefone || s.whatsapp;
-        ['int-tel', 'duv-tel'].forEach(function (id) {
+        ['cmp-tel', 'int-tel', 'duv-tel'].forEach(function (id) {
           const el = document.getElementById(id);
           if (el && !el.value) el.value = tel;
         });
       }
+      if (s && s.email) {
+        ['cmp-email', 'int-email', 'duv-email'].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el && !el.value) el.value = s.email;
+        });
+      }
     } catch (e) {}
+  }
+
+  // Máscara dd/mm/aaaa nos campos de nascimento
+  function aplicarMascaraNascimento(input) {
+    if (!input) return;
+    input.addEventListener('input', function () {
+      var v = this.value.replace(/\D/g, '').slice(0, 8);
+      if (v.length >= 5) v = v.slice(0, 2) + '/' + v.slice(2, 4) + '/' + v.slice(4);
+      else if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2);
+      this.value = v;
+    });
+  }
+  ['cmp-nascimento', 'int-nascimento', 'duv-nascimento'].forEach(function (id) {
+    aplicarMascaraNascimento(document.getElementById(id));
+  });
+
+  function parseDataNascBR(str) {
+    if (!str) return null;
+    var m = String(str).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return null;
+    return m[3] + '-' + m[2] + '-' + m[1];
+  }
+
+  function formatDataNascBR(iso) {
+    if (!iso) return '';
+    var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '';
+    return m[3] + '/' + m[2] + '/' + m[1];
+  }
+
+  function soDigitos(s) {
+    return String(s || '').replace(/\D/g, '');
+  }
+
+  /**
+   * Busca cliente por nome+telefone ou nome+data_nascimento.
+   * Retorna o registro ou null.
+   */
+  async function buscarCliente(nome, telefone, dataNascIso) {
+    var client = sb();
+    if (!client) return null;
+    nome = (nome || '').trim();
+    if (!nome || nome.length < 3) return null;
+
+    var telDig = soDigitos(telefone);
+    var temTel = telDig.length >= 8;
+    var temNasc = !!dataNascIso;
+
+    if (!temTel && !temNasc) return null;
+
+    try {
+      // 1) nome + telefone (mais confiável)
+      if (temTel) {
+        var { data: porTel } = await client
+          .from('clientes')
+          .select('id, nome, email, telefone, whatsapp, data_nascimento')
+          .ilike('nome', '%' + nome.split(/\s+/)[0] + '%')
+          .or('telefone.ilike.%' + telDig.slice(-9) + '%,whatsapp.ilike.%' + telDig.slice(-9) + '%')
+          .limit(5);
+        if (porTel && porTel.length) {
+          // preferir match mais próximo do nome
+          var lower = nome.toLowerCase();
+          var best = porTel.find(function (c) {
+            return (c.nome || '').toLowerCase() === lower;
+          }) || porTel.find(function (c) {
+            return (c.nome || '').toLowerCase().indexOf(lower) === 0;
+          }) || porTel[0];
+          return best;
+        }
+      }
+
+      // 2) nome + data de nascimento
+      if (temNasc) {
+        var { data: porNasc } = await client
+          .from('clientes')
+          .select('id, nome, email, telefone, whatsapp, data_nascimento')
+          .eq('data_nascimento', dataNascIso)
+          .ilike('nome', '%' + nome.split(/\s+/)[0] + '%')
+          .limit(5);
+        if (porNasc && porNasc.length) {
+          var lower2 = nome.toLowerCase();
+          return porNasc.find(function (c) {
+            return (c.nome || '').toLowerCase() === lower2;
+          }) || porNasc[0];
+        }
+      }
+    } catch (err) {
+      console.warn('buscarCliente', err);
+    }
+    return null;
+  }
+
+  /**
+   * Configura busca automática e botão "Já sou cliente" para um formulário.
+   * prefix: 'cmp' | 'int' | 'duv'
+   */
+  function setupJaSouCliente(prefix) {
+    var btn = document.getElementById(prefix + '-btn-ja-cliente');
+    var statusEl = document.getElementById(prefix + '-cliente-status');
+    var idEl = document.getElementById(prefix + '-cliente-id');
+    var nomeEl = document.getElementById(prefix + '-nome');
+    var telEl = document.getElementById(prefix + '-tel');
+    var emailEl = document.getElementById(prefix + '-email');
+    var nascEl = document.getElementById(prefix + '-nascimento');
+    if (!btn || !nomeEl) return;
+
+    var timer = null;
+    var buscando = false;
+
+    function setStatus(txt, ok) {
+      if (!statusEl) return;
+      if (!txt) {
+        statusEl.style.display = 'none';
+        statusEl.textContent = '';
+        return;
+      }
+      statusEl.style.display = 'inline';
+      statusEl.style.color = ok ? '#166534' : '#64748b';
+      statusEl.innerHTML = ok
+        ? '<i class="fas fa-check-circle"></i> ' + txt
+        : txt;
+    }
+
+    function preencher(c) {
+      if (!c) return;
+      if (idEl) idEl.value = c.id || '';
+      if (nomeEl && c.nome) nomeEl.value = c.nome;
+      if (telEl && (c.telefone || c.whatsapp)) telEl.value = c.telefone || c.whatsapp;
+      if (emailEl && c.email) emailEl.value = c.email;
+      if (nascEl && c.data_nascimento) nascEl.value = formatDataNascBR(c.data_nascimento);
+      setStatus('Cliente encontrado: ' + (c.nome || ''), true);
+    }
+
+    async function tentarBuscar(forcar) {
+      if (buscando) return;
+      var nome = (nomeEl.value || '').trim();
+      var tel = telEl ? (telEl.value || '').trim() : '';
+      var nascIso = nascEl ? parseDataNascBR(nascEl.value) : null;
+      if (!nome || nome.length < 3) {
+        if (forcar) setStatus('Digite o nome completo.', false);
+        return;
+      }
+      if (soDigitos(tel).length < 8 && !nascIso) {
+        if (forcar) setStatus('Informe telefone ou data de nascimento para localizar.', false);
+        return;
+      }
+      buscando = true;
+      setStatus('Buscando cadastro...', false);
+      try {
+        var c = await buscarCliente(nome, tel, nascIso);
+        if (c) {
+          preencher(c);
+        } else {
+          if (idEl) idEl.value = '';
+          setStatus(forcar ? 'Cadastro não encontrado. Preencha os dados normalmente.' : '', false);
+        }
+      } finally {
+        buscando = false;
+      }
+    }
+
+    btn.addEventListener('click', function () {
+      setStatus('Digite nome + telefone (ou nome + data de nascimento) e aguarde a busca automática.', false);
+      if (nomeEl) nomeEl.focus();
+      tentarBuscar(true);
+    });
+
+    function onChange() {
+      clearTimeout(timer);
+      timer = setTimeout(function () { tentarBuscar(false); }, 700);
+    }
+    if (nomeEl) nomeEl.addEventListener('blur', onChange);
+    if (telEl) telEl.addEventListener('blur', onChange);
+    if (nascEl) nascEl.addEventListener('blur', onChange);
+    // também dispara ao digitar telefone completo ou data completa
+    if (telEl) {
+      telEl.addEventListener('input', function () {
+        if (soDigitos(this.value).length >= 10) onChange();
+      });
+    }
+    if (nascEl) {
+      nascEl.addEventListener('input', function () {
+        if (parseDataNascBR(this.value)) onChange();
+      });
+    }
+  }
+
+  setupJaSouCliente('cmp');
+  setupJaSouCliente('int');
+  setupJaSouCliente('duv');
+
+  /**
+   * Garante que existe um registro em clientes (cria ou atualiza).
+   * Retorna o id do cliente ou null.
+   */
+  async function garantirCliente(dados) {
+    var client = sb();
+    if (!client || !dados || !dados.nome) return dados.clienteId || null;
+
+    var clienteId = dados.clienteId || null;
+    var nome = dados.nome.trim();
+    var tel = (dados.telefone || '').trim();
+    var email = (dados.email || '').trim().toLowerCase() || null;
+    var dataNasc = dados.dataNascimento || null;
+
+    try {
+      if (!clienteId) {
+        var encontrado = await buscarCliente(nome, tel, dataNasc);
+        if (encontrado) clienteId = encontrado.id;
+      }
+
+      if (clienteId) {
+        // atualiza dados faltantes
+        var patch = {};
+        if (email) patch.email = email;
+        if (tel) { patch.telefone = tel; patch.whatsapp = tel; }
+        if (dataNasc) patch.data_nascimento = dataNasc;
+        if (Object.keys(patch).length) {
+          await client.from('clientes').update(patch).eq('id', clienteId);
+        }
+        return clienteId;
+      }
+
+      // cria novo
+      var insert = {
+        nome: nome,
+        telefone: tel || null,
+        whatsapp: tel || null,
+        email: email,
+        data_nascimento: dataNasc,
+        observacoes: dados.observacoes || null
+      };
+      var { data: novo, error } = await client.from('clientes').insert(insert).select('id').maybeSingle();
+      if (error) {
+        // pode ser duplicado — tenta achar de novo
+        var deNovo = await buscarCliente(nome, tel, dataNasc);
+        return deNovo ? deNovo.id : null;
+      }
+      return novo && novo.id ? novo.id : null;
+    } catch (err) {
+      console.warn('garantirCliente', err);
+      return clienteId;
+    }
   }
 
   /**
@@ -997,6 +1293,8 @@
       var nome = (document.getElementById('cmp-nome').value || '').trim();
       var tel = (document.getElementById('cmp-tel').value || '').trim();
       var email = (document.getElementById('cmp-email').value || '').trim();
+      var nascIso = parseDataNascBR((document.getElementById('cmp-nascimento') || {}).value);
+      var clienteIdPre = (document.getElementById('cmp-cliente-id') || {}).value || null;
       var hwid = (document.getElementById('cmp-hwid').value || '').trim().toUpperCase();
       var btn = document.getElementById('cmp-btn');
       if (!nome || !tel || !hwid) {
@@ -1011,6 +1309,19 @@
       var valor = swData.preco != null ? Number(swData.preco) : (software.preco != null ? Number(software.preco) : null);
 
       try {
+        // Vincula / cria cliente para o gestor identificar
+        var clienteId = await garantirCliente({
+          clienteId: clienteIdPre,
+          nome: nome,
+          telefone: tel,
+          email: email,
+          dataNascimento: nascIso,
+          observacoes: 'Pedido via software: ' + (software.nome || '')
+        });
+        if (clienteId && document.getElementById('cmp-cliente-id')) {
+          document.getElementById('cmp-cliente-id').value = clienteId;
+        }
+
         var insertData = {
           software_id: software.id,
           software_nome: software.nome || null,
@@ -1023,14 +1334,16 @@
           comprovante_url: null,
           status: 'pendente'
         };
+        if (clienteId) insertData.cliente_id = clienteId;
         // tenta gravar o código se a coluna existir
         insertData.codigo = codigo;
 
         var { data: inserted, error } = await client.from('pedidos_compra').insert(insertData).select('id').maybeSingle();
         if (error) {
-          // se der erro por causa da coluna codigo, tenta de novo sem ela
-          if (/codigo|column/i.test(error.message || '')) {
+          // remove colunas opcionais que possam não existir ainda
+          if (/codigo|cliente_id|column/i.test(error.message || '')) {
             delete insertData.codigo;
+            delete insertData.cliente_id;
             var r2 = await client.from('pedidos_compra').insert(insertData).select('id').maybeSingle();
             if (r2.error) throw r2.error;
             inserted = r2.data;
@@ -1175,26 +1488,35 @@
     if (!client || !software) return showMsg('msg-interesse', 'Erro de conexão.', false);
     const nome = document.getElementById('int-nome').value.trim();
     const telefone = document.getElementById('int-tel').value.trim();
+    const email = ((document.getElementById('int-email') || {}).value || '').trim();
+    const nascIso = parseDataNascBR((document.getElementById('int-nascimento') || {}).value);
+    const clienteIdPre = (document.getElementById('int-cliente-id') || {}).value || null;
     const mensagem = document.getElementById('int-msg').value.trim();
     if (!nome || !telefone) return showMsg('msg-interesse', 'Preencha nome e telefone.', false);
 
-    const { error } = await client.from('leads').insert({
+    // Vincula / cria cliente para o gestor saber quem tem interesse
+    const clienteId = await garantirCliente({
+      clienteId: clienteIdPre,
+      nome: nome,
+      telefone: telefone,
+      email: email,
+      dataNascimento: nascIso,
+      observacoes: 'Lead via página do software: ' + (software.nome || '')
+    });
+    if (clienteId && document.getElementById('int-cliente-id')) {
+      document.getElementById('int-cliente-id').value = clienteId;
+    }
+
+    const leadData = {
       software_id: software.id,
       nome: nome,
       telefone: telefone,
       mensagem: mensagem || null,
       origem: 'tenho_interesse',
       status: 'novo'
-    });
-    // Também tenta cadastrar como cliente (se ainda não existir)
-    try {
-      await client.from('clientes').insert({
-        nome: nome,
-        telefone: telefone,
-        whatsapp: telefone,
-        observacoes: 'Lead via página do software: ' + (software.nome || '')
-      });
-    } catch (err) {}
+    };
+
+    const { error } = await client.from('leads').insert(leadData);
 
     if (error) {
       showMsg('msg-interesse', 'Não foi possível enviar. Tente de novo ou use o WhatsApp.', false);
@@ -1202,6 +1524,9 @@
     }
     showMsg('msg-interesse', 'Recebemos seu interesse! Em breve entraremos em contato pelo WhatsApp.', true);
     document.getElementById('form-interesse').reset();
+    if (document.getElementById('int-cliente-id')) document.getElementById('int-cliente-id').value = '';
+    var st = document.getElementById('int-cliente-status');
+    if (st) { st.style.display = 'none'; st.textContent = ''; }
     preencherUsuarioLogado();
   });
 
@@ -1238,6 +1563,9 @@
     if (!client || !software) return showMsg('msg-duvida', 'Erro de conexão.', false);
     const nome = document.getElementById('duv-nome').value.trim();
     const telefone = document.getElementById('duv-tel').value.trim();
+    const email = ((document.getElementById('duv-email') || {}).value || '').trim();
+    const nascIso = parseDataNascBR((document.getElementById('duv-nascimento') || {}).value);
+    const clienteIdPre = (document.getElementById('duv-cliente-id') || {}).value || null;
     const pergunta = document.getElementById('duv-pergunta').value.trim();
     const fileInput = document.getElementById('duv-foto-file');
     const file = (window.JdcImagePick && fileInput)
@@ -1245,6 +1573,19 @@
       : (fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null);
     if (!nome || !telefone || !pergunta) {
       return showMsg('msg-duvida', 'Preencha nome, telefone e a pergunta.', false);
+    }
+
+    // Vincula / cria cliente para o gestor saber quem perguntou
+    const clienteId = await garantirCliente({
+      clienteId: clienteIdPre,
+      nome: nome,
+      telefone: telefone,
+      email: email,
+      dataNascimento: nascIso,
+      observacoes: 'Dúvida via página do software: ' + (software.nome || '')
+    });
+    if (clienteId && document.getElementById('duv-cliente-id')) {
+      document.getElementById('duv-cliente-id').value = clienteId;
     }
 
     var fotoUrl = null;
@@ -1258,14 +1599,17 @@
       return showMsg('msg-duvida', 'Não foi possível enviar a foto. Tente outra imagem ou envie sem foto.', false);
     }
 
-    const { error } = await client.from('tira_duvida').insert({
+    const duvData = {
       software_id: software.id,
       nome: nome,
       telefone: telefone,
       pergunta: pergunta,
       foto_url: fotoUrl || null,
       status: 'pendente'
-    });
+    };
+    if (clienteId) duvData.cliente_id = clienteId;
+
+    const { error } = await client.from('tira_duvida').insert(duvData);
 
     // Lead também
     try {
@@ -1285,6 +1629,9 @@
     }
     showMsg('msg-duvida', 'Dúvida enviada! Assim que respondermos, ela aparece aqui para todos.', true);
     document.getElementById('form-duvida').reset();
+    if (document.getElementById('duv-cliente-id')) document.getElementById('duv-cliente-id').value = '';
+    var stD = document.getElementById('duv-cliente-status');
+    if (stD) { stD.style.display = 'none'; stD.textContent = ''; }
     var prev = document.getElementById('duv-foto-preview');
     if (prev) prev.style.display = 'none';
     preencherUsuarioLogado();

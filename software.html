@@ -325,9 +325,9 @@
       <section class="sw-section" id="quero-comprar">
         <h2><i class="fas fa-shopping-cart"></i> Quero comprar</h2>
         <p style="color:#64748b;margin-bottom:12px;font-size:0.95rem;line-height:1.55;">
-          1) Baixe e instale · 2) No programa, copie o <strong>HWID</strong> ·
-          3) Gere o pedido abaixo · 4) Pague (PIX ou cartão) usando a <strong>referência</strong> ·
-          5) Envie o comprovante · 6) Aguarde a <strong>chave de liberação</strong>.
+          1) Gere o pedido abaixo · 2) Pague (PIX ou cartão) usando a <strong>referência</strong> ·
+          3) Envie o comprovante · 4) Informe o <strong>HWID</strong> (agora ou depois, após baixar e instalar) ·
+          5) Aguarde a <strong>chave de liberação</strong>.
         </p>
 
         <!-- ETAPA 1: Dados do pedido -->
@@ -362,9 +362,12 @@
                 <input type="text" id="cmp-nascimento" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="bday">
               </div>
               <div class="form-full">
-                <label>HWID — código da máquina (vai para o gestor/suporte) *</label>
-                <input type="text" id="cmp-hwid" required placeholder="Cole o HWID copiado no botão ATIVAR do programa" style="text-transform:uppercase;font-family:monospace;">
-                <p style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">Sem o HWID o suporte não consegue gerar a chave de ativação.</p>
+                <label>HWID — código da máquina</label>
+                <input type="text" id="cmp-hwid" placeholder="Cole o HWID (pode enviar depois)" style="text-transform:uppercase;font-family:monospace;">
+                <p style="font-size:0.75rem;color:#94a3b8;margin-top:4px;">
+                  Ainda não baixou/instalou? Pode deixar em branco e enviar o HWID depois pelo WhatsApp ou no comprovante.
+                  O suporte precisa do HWID para gerar a chave de ativação.
+                </p>
               </div>
             </div>
             <input type="hidden" id="cmp-cliente-id" value="">
@@ -389,6 +392,15 @@
             </p>
           </div>
 
+          <div id="cmp-hwid-aviso" style="display:none;background:#fffbeb;border:1px solid #fbbf24;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
+            <p style="margin:0;font-size:0.9rem;color:#92400e;line-height:1.5;">
+              <i class="fas fa-info-circle"></i>
+              <strong>HWID ainda não informado.</strong>
+              Depois de baixar e instalar o programa, copie o HWID no botão ATIVAR e envie pelo WhatsApp ou junto com o comprovante.
+              Sem o HWID o suporte não gera a chave de ativação.
+            </p>
+          </div>
+
           <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px;">
             <div style="margin-bottom:10px;">
               <span style="font-size:0.85rem;color:#64748b;">Software:</span>
@@ -398,9 +410,13 @@
               <span style="font-size:0.85rem;color:#64748b;">Código do pedido:</span>
               <div id="cmp-codigo" style="font-family:monospace;font-weight:700;font-size:1.2rem;color:#0a1f4d;"></div>
             </div>
-            <div>
+            <div style="margin-bottom:10px;">
               <span style="font-size:0.85rem;color:#64748b;">Valor:</span>
               <div id="cmp-valor" style="font-weight:700;font-size:1.3rem;color:#0a1f4d;"></div>
+            </div>
+            <div id="cmp-hwid-exib" style="display:none;">
+              <span style="font-size:0.85rem;color:#64748b;">HWID:</span>
+              <div id="cmp-hwid-valor" style="font-family:monospace;font-weight:600;color:#0a1f4d;"></div>
             </div>
           </div>
 
@@ -1297,8 +1313,8 @@
       var clienteIdPre = (document.getElementById('cmp-cliente-id') || {}).value || null;
       var hwid = (document.getElementById('cmp-hwid').value || '').trim().toUpperCase();
       var btn = document.getElementById('cmp-btn');
-      if (!nome || !tel || !hwid) {
-        showMsg('msg-compra', 'Preencha nome, telefone e HWID.', false);
+      if (!nome || !tel) {
+        showMsg('msg-compra', 'Preencha nome e telefone.', false);
         return;
       }
       btn.disabled = true;
@@ -1328,7 +1344,7 @@
           nome: nome,
           telefone: tel,
           email: email || null,
-          hwid: hwid,
+          hwid: hwid || null,
           forma_pagamento: 'PIX',
           valor: valor,
           comprovante_url: null,
@@ -1368,7 +1384,7 @@
             software_id: software.id,
             nome: nome,
             telefone: tel,
-            mensagem: 'Pedido ' + codigo + ' | HWID: ' + hwid,
+            mensagem: 'Pedido ' + codigo + ' | HWID: ' + (hwid || 'ainda não informado'),
             origem: 'quero_comprar',
             status: 'novo'
           });
@@ -1383,6 +1399,19 @@
           : 'A combinar';
         document.getElementById('cmp-pix-referencia').textContent = codigo;
         document.getElementById('cmp-pix-ref-info').textContent = codigo;
+
+        // HWID: mostra valor ou aviso para enviar depois
+        var hwidAviso = document.getElementById('cmp-hwid-aviso');
+        var hwidExib = document.getElementById('cmp-hwid-exib');
+        var hwidValor = document.getElementById('cmp-hwid-valor');
+        if (hwid) {
+          if (hwidAviso) hwidAviso.style.display = 'none';
+          if (hwidExib) hwidExib.style.display = 'block';
+          if (hwidValor) hwidValor.textContent = hwid;
+        } else {
+          if (hwidAviso) hwidAviso.style.display = 'block';
+          if (hwidExib) hwidExib.style.display = 'none';
+        }
 
         var pixChaveEl = document.getElementById('compra-pix-chave');
         if (pixChaveEl) pixChaveEl.textContent = swData.pix || '(chave não cadastrada — fale com o suporte)';

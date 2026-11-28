@@ -204,14 +204,22 @@
       document.getElementById('msg').classList.remove('show');
 
       try {
-        if (typeof initSupabase === 'function') initSupabase();
-        if (!window.supabase) throw new Error('Sem conexão');
+        var client = null;
+        if (typeof ensureSupabase === 'function') {
+          try { client = await ensureSupabase(); } catch (e) {}
+        }
+        if (!client && typeof getSupabase === 'function') client = getSupabase();
+        if (!client && typeof initSupabase === 'function') client = initSupabase();
+        if (!client) client = window.jdcSb || window.supabaseClient || null;
+        if (!client || typeof client.from !== 'function') throw new Error('Sem conexão com o banco');
 
         const digits = telefone.replace(/\D/g, '');
-        let query = supabase.from('clientes').select('*');
 
         // Busca por telefone
-        const { data: lista, error } = await query.or(`telefone.ilike.%${digits}%,whatsapp.ilike.%${digits}%`);
+        const { data: lista, error } = await client
+          .from('clientes')
+          .select('*')
+          .or('telefone.ilike.%' + digits + '%,whatsapp.ilike.%' + digits + '%');
         if (error) throw error;
 
         if (!lista || lista.length === 0) {
@@ -255,7 +263,7 @@
 
         // Gera senha temporária e atualiza no banco
         const temp = gerarSenhaTemp();
-        const { error: errUp } = await supabase
+        const { error: errUp } = await client
           .from('clientes')
           .update({ senha: temp })
           .eq('id', cliente.id);

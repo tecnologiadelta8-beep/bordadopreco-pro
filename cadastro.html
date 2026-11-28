@@ -164,6 +164,10 @@
       const senha2 = document.getElementById('senha2').value;
       const btn = document.getElementById('btnSalvar');
 
+      if (!nome || !telefone || !email) {
+        showMsg('Preencha nome, telefone e e-mail.', false);
+        return;
+      }
       if (senha !== senha2) {
         showMsg('As senhas não coincidem.', false);
         return;
@@ -182,39 +186,70 @@
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
 
       try {
-        if (typeof initSupabase === 'function') initSupabase();
-        if (!window.supabase) throw new Error('Sem conexão com o banco');
+        var client = null;
+        if (typeof ensureSupabase === 'function') {
+          client = await ensureSupabase();
+        } else if (typeof getSupabase === 'function') {
+          client = getSupabase();
+        } else if (typeof initSupabase === 'function') {
+          client = initSupabase();
+        }
+        if (!client) {
+          client = window.jdcSb || window.supabaseClient || null;
+        }
+        if (!client || typeof client.from !== 'function') {
+          throw new Error('Sem conexão com o banco. Verifique a internet e tente de novo.');
+        }
 
-        // Verifica se já existe
-        const { data: existe } = await supabase
+        var digits = telefone.replace(/\D/g, '');
+
+        // Verifica se já existe (e-mail)
+        var { data: porEmail, error: errEmail } = await client
           .from('clientes')
           .select('id')
-          .or(`email.ilike.${email},telefone.ilike.%${telefone.replace(/\D/g,'')}%`)
+          .ilike('email', email)
           .maybeSingle();
-
-        if (existe) {
-          showMsg('Já existe um cadastro com este e-mail ou telefone. Faça login.', false);
+        if (errEmail) throw errEmail;
+        if (porEmail) {
+          showMsg('Já existe um cadastro com este e-mail. Faça login.', false);
           btn.disabled = false;
           btn.innerHTML = '<i class="fas fa-user-plus"></i> Cadastrar';
           return;
         }
 
-        const { error } = await supabase.from('clientes').insert({
-          nome,
-          email,
-          telefone,
+        // Verifica telefone
+        if (digits.length >= 8) {
+          var { data: porTel, error: errTel } = await client
+            .from('clientes')
+            .select('id')
+            .or('telefone.ilike.%' + digits.slice(-9) + '%,whatsapp.ilike.%' + digits.slice(-9) + '%')
+            .limit(1);
+          if (errTel) throw errTel;
+          if (porTel && porTel.length) {
+            showMsg('Já existe um cadastro com este telefone. Faça login.', false);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-user-plus"></i> Cadastrar';
+            return;
+          }
+        }
+
+        const { error } = await client.from('clientes').insert({
+          nome: nome,
+          email: email,
+          telefone: telefone,
           whatsapp: telefone,
-          senha,
+          senha: senha,
           data_nascimento: dataNasc
         });
 
         if (error) throw error;
 
         showMsg('Cadastro realizado com sucesso! Redirecionando para o login...', true);
-        setTimeout(() => window.location.href = 'login.html', 1800);
+        setTimeout(function () { window.location.href = 'login.html'; }, 1800);
       } catch (err) {
         console.error(err);
-        showMsg('Não foi possível cadastrar. Tente novamente ou fale no WhatsApp.', false);
+        var msg = (err && err.message) ? err.message : 'Não foi possível cadastrar.';
+        showMsg(msg + ' Tente de novo ou fale no WhatsApp.', false);
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-user-plus"></i> Cadastrar';
       }

@@ -87,10 +87,14 @@ function loginGestor(usuarioOuEmail, senha) {
 // ===== Login Cliente (busca no Supabase) =====
 // Cliente entra com e-mail OU telefone + senha definida no cadastro
 async function loginCliente(emailOuTelefone, senha) {
-  if (!window.supabase && typeof initSupabase === 'function') {
-    initSupabase();
+  var client = null;
+  if (typeof ensureSupabase === 'function') {
+    try { client = await ensureSupabase(); } catch (e) {}
   }
-  if (!supabase) {
+  if (!client && typeof getSupabase === 'function') client = getSupabase();
+  if (!client && typeof initSupabase === 'function') client = initSupabase();
+  if (!client) client = (typeof window !== 'undefined') ? (window.jdcSb || window.supabaseClient) : null;
+  if (!client || typeof client.from !== 'function') {
     return { ok: false, msg: 'Não foi possível conectar ao banco. Tente novamente.' };
   }
 
@@ -100,7 +104,7 @@ async function loginCliente(emailOuTelefone, senha) {
   }
 
   // Busca por e-mail ou telefone/whatsapp
-  let query = supabase.from('clientes').select('*');
+  let query = client.from('clientes').select('*');
 
   if (termo.includes('@')) {
     query = query.ilike('email', termo);

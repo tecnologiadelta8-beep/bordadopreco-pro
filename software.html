@@ -1344,7 +1344,7 @@
           nome: nome,
           telefone: tel,
           email: email || null,
-          hwid: hwid || null,
+          hwid: hwid || '',  // vazio se ainda não tiver (coluna no banco pode ser NOT NULL)
           forma_pagamento: 'PIX',
           valor: valor,
           comprovante_url: null,

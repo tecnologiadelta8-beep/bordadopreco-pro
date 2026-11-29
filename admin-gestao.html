@@ -586,8 +586,9 @@
       <h2><i class="fas fa-shopping-cart"></i> Pedidos de compra</h2>
       <div id="msg-pedidos" class="msg"></div>
       <p style="color:#64748b;font-size:0.9rem;margin-bottom:14px;">
-        Cliente escolhe o software, paga (PIX ou cartão), envia <strong>HWID + comprovante</strong>.
-        Você confere, gera a chave em <strong>Licenças</strong> e marca o pedido como liberado.
+        Fluxo sob o seu controle: <strong>pendente</strong> → confira o comprovante e clique em
+        <strong>Confirmar pagamento</strong> → depois de gerar a chave em Licenças, clique em
+        <strong>Liberar chave</strong>. Nada muda sozinho.
       </p>
       <button type="button" class="btn btn-primary" onclick="carregarPedidos()" style="margin-bottom:12px;">
         <i class="fas fa-sync"></i> Atualizar lista
@@ -1476,9 +1477,33 @@
           const comp = p.comprovante_url
             ? '<a href="' + p.comprovante_url + '" target="_blank" rel="noopener">Ver</a>'
             : '—';
-          const st = p.status || 'pendente';
+          const st = (p.status || 'pendente').toLowerCase();
           const codigo = p.codigo ? '<br><code style="font-size:0.75rem;background:#f1f5f9;padding:1px 5px;border-radius:4px;">' + p.codigo + '</code>' : '';
           const codEsc = (p.codigo || '').replace(/'/g, "\\'");
+          const nomeEsc = (p.nome || '').replace(/'/g, "\\'");
+          const telEsc = (p.telefone || '').replace(/'/g, "\\'");
+
+          // Badge colorido do status (só muda quando VOCÊ marcar)
+          var stBadge = '';
+          if (st === 'liberado') {
+            stBadge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;background:#dcfce7;color:#166534;">liberado</span>';
+          } else if (st === 'pago') {
+            stBadge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;background:#dbeafe;color:#1e40af;">pago</span>';
+          } else {
+            stBadge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;background:#fef3c7;color:#92400e;">pendente</span>';
+          }
+
+          // Botões só no passo certo — nada libera sozinho
+          var acoes = '<button class="btn-sm" title="Chat do pedido" onclick="abrirPedidoChat(\'' + p.id + '\',\'' + codEsc + '\',\'' + nomeEsc + '\',\'' + telEsc + '\')"><i class="fas fa-comments"></i></button> ';
+          if (st === 'pendente') {
+            acoes += '<button class="btn-sm" style="background:#1e40af;color:#fff;border-color:#1e40af;" onclick="marcarPedido(\'' + p.id + '\',\'pago\',\'' + nomeEsc + '\')">Confirmar pagamento</button> ';
+          } else if (st === 'pago') {
+            acoes += '<button class="btn-sm" style="background:#166534;color:#fff;border-color:#166534;" onclick="marcarPedido(\'' + p.id + '\',\'liberado\',\'' + nomeEsc + '\')">Liberar chave</button> ';
+            acoes += '<button class="btn-sm" onclick="marcarPedido(\'' + p.id + '\',\'pendente\',\'' + nomeEsc + '\')">Voltar pendente</button> ';
+          } else if (st === 'liberado') {
+            acoes += '<button class="btn-sm" onclick="marcarPedido(\'' + p.id + '\',\'pago\',\'' + nomeEsc + '\')">Voltar para pago</button> ';
+          }
+
           return '<tr>' +
             '<td style="font-size:0.85rem">' + dataStr + '</td>' +
             '<td><strong>' + (p.nome || '') + '</strong><br><span style="font-size:0.8rem;color:#64748b">' + (p.telefone || '') + '</span>' + codigo + '</td>' +
@@ -1487,23 +1512,33 @@
             '<td>' + (p.forma_pagamento || '') + '</td>' +
             '<td><code style="font-size:0.7rem;word-break:break-all">' + (p.hwid || '—') + '</code></td>' +
             '<td>' + comp + '</td>' +
-            '<td>' + st + '</td>' +
-            '<td style="white-space:nowrap">' +
-              '<button class="btn-sm" onclick="abrirPedidoChat(\'' + p.id + '\',\'' + codEsc + '\',\'' + (p.nome || '').replace(/'/g, "\\'") + '\',\'' + (p.telefone || '').replace(/'/g, "\\'") + '\')"><i class="fas fa-comments"></i></button> ' +
-              (st !== 'liberado' ? '<button class="btn-sm" onclick="marcarPedido(\'' + p.id + '\',\'pago\')">Pago</button> ' : '') +
-              (st !== 'liberado' ? '<button class="btn-sm" onclick="marcarPedido(\'' + p.id + '\',\'liberado\')">Liberado</button>' : '') +
-            '</td></tr>';
+            '<td>' + stBadge + '</td>' +
+            '<td style="white-space:nowrap">' + acoes + '</td></tr>';
         }).join('');
       } catch (e) {
         tbody.innerHTML = '<tr><td colspan="9" style="color:#b91c1c">' + (e.message || e) + '</td></tr>';
       }
     }
 
-    async function marcarPedido(id, status) {
-      await sb().from('pedidos_compra').update({ status: status }).eq('id', id);
-      if (window.JdcNotif) JdcNotif.add('pagamento', 'Pedido ' + status, 'Pedido atualizado no painel');
-      carregarPedidos();
-    }
+    window.marcarPedido = async function (id, status, nome) {
+      var labels = { pendente: 'pendente', pago: 'pago (pagamento confirmado)', liberado: 'liberado (chave pode ser enviada)' };
+      var msg =
+        'Alterar o pedido de "' + (nome || id) + '" para:\n\n' +
+        '→ ' + (labels[status] || status) + '\n\n' +
+        'Só mude depois de conferir comprovante / HWID. Nada libera sozinho.';
+      if (!confirm(msg)) return;
+      try {
+        const { error } = await sb().from('pedidos_compra').update({ status: status }).eq('id', id);
+        if (error) {
+          alert('Erro ao atualizar: ' + error.message);
+          return;
+        }
+        if (window.JdcNotif) JdcNotif.add('pagamento', 'Pedido ' + status, (nome || '') + ' — status atualizado');
+        carregarPedidos();
+      } catch (e) {
+        alert('Erro ao atualizar: ' + (e.message || e));
+      }
+    };
 
     // ===== Chat do pedido =====
     var _pch = { id: null, codigo: null, poll: null };

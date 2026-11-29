@@ -531,6 +531,9 @@
         <i class="fas fa-plus"></i> Salvar Cliente
       </button>
 
+      <p style="font-size:0.85rem;color:#64748b;margin:16px 0 8px;">
+        Excluir remove o cliente permanentemente (limpeza). Ele <strong>pode se cadastrar de novo</strong> quando quiser — não há bloqueio.
+      </p>
       <table>
         <thead>
           <tr>
@@ -538,6 +541,7 @@
             <th>E-mail</th>
             <th>Telefone</th>
             <th>Senha</th>
+            <th>Ações</th>
           </tr>
         </thead>
         <tbody id="lista-clientes"></tbody>
@@ -1962,14 +1966,48 @@
       const tbody = document.getElementById('lista-clientes');
       tbody.innerHTML = '';
       (data || []).forEach(c => {
+        const id = c.id || '';
+        const nomeEsc = String(c.nome || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         tbody.innerHTML += `<tr>
           <td>${c.nome || '—'}</td>
           <td>${c.email || '—'}</td>
           <td>${c.telefone || c.whatsapp || '—'}</td>
           <td>${c.senha ? '••••••' : '<span style="color:#b91c1c">sem senha</span>'}</td>
+          <td>
+            <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;color:#b91c1c;border-color:#fecaca;"
+              onclick="excluirCliente('${id}', '${nomeEsc}')" title="Excluir permanentemente">
+              <i class="fas fa-trash"></i> Excluir
+            </button>
+          </td>
         </tr>`;
       });
     }
+
+    window.excluirCliente = async function (id, nome) {
+      if (!id) {
+        showMsg('msg-clientes', 'Cliente sem ID — não é possível excluir.', false);
+        return;
+      }
+      const ok = confirm(
+        'Excluir permanentemente o cliente "' + (nome || id) + '"?\n\n' +
+        '• Remove o cadastro do banco\n' +
+        '• Pedidos e histórico ligados ficam sem vínculo de cliente\n' +
+        '• Ele PODE se cadastrar de novo no site quando quiser (sem bloqueio)'
+      );
+      if (!ok) return;
+
+      try {
+        const { error } = await sb().from('clientes').delete().eq('id', id);
+        if (error) {
+          showMsg('msg-clientes', 'Erro ao excluir: ' + error.message, false);
+          return;
+        }
+        showMsg('msg-clientes', 'Cliente excluído. Pode se cadastrar de novo se quiser.', true);
+        carregarClientes();
+      } catch (e) {
+        showMsg('msg-clientes', 'Erro ao excluir: ' + (e.message || e), false);
+      }
+    };
 
     async function salvarCliente() {
       const nome = document.getElementById('cli-nome').value.trim();

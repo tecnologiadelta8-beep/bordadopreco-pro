@@ -1376,6 +1376,49 @@
       return parts;
     }
 
+    function escTxt(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function htmlFormResposta(d, modoEdicao) {
+      var id = d.id;
+      var textoAtual = modoEdicao ? (d.resposta || '') : '';
+      var titulo = modoEdicao ? 'Editar resposta' : 'Nova resposta';
+      return (
+        '<div id="form-resp-' + id + '" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px">' +
+          '<div style="font-weight:700;color:#0a1f4d;font-size:0.95rem"><i class="fas fa-reply"></i> ' + titulo + '</div>' +
+          '<textarea id="resp-' + id + '" rows="4" placeholder="Escreva a resposta... Ex: Baixe o ZIP, extraia e rode o instalador. Veja a foto." style="width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:8px">' +
+            escTxt(textoAtual) +
+          '</textarea>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+            '<div>' +
+              '<label style="display:block;font-size:0.85rem;font-weight:600;color:#334155;margin-bottom:6px"><i class="fas fa-camera"></i> Foto da resposta</label>' +
+              '<input type="file" id="resp-foto-' + id + '" accept="image/*" style="width:100%;padding:8px;border:1px dashed #94a3b8;border-radius:8px;background:#f8fafc">' +
+              '<div style="font-size:0.78rem;color:#64748b;margin-top:4px">' +
+                (modoEdicao && d.foto_resposta_url ? 'Já tem foto — envie outra para substituir.' : 'Opcional') +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label style="display:block;font-size:0.85rem;font-weight:600;color:#334155;margin-bottom:6px"><i class="fas fa-file-archive"></i> ZIP / RAR</label>' +
+              '<input type="file" id="resp-file-' + id + '" accept=".zip,.rar,.7z,.exe,.msi,application/zip,application/x-rar-compressed,application/octet-stream" style="width:100%;padding:8px;border:1px dashed #94a3b8;border-radius:8px;background:#f8fafc">' +
+              '<div style="font-size:0.78rem;color:#64748b;margin-top:4px">' +
+                (modoEdicao && d.arquivo_resposta_nome ? ('Atual: ' + escTxt(d.arquivo_resposta_nome)) : 'Opcional') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+            '<button type="button" class="btn btn-primary" onclick="responderDuvida(\'' + id + '\')">' +
+              (modoEdicao ? '<i class="fas fa-save"></i> Salvar alteração' : '<i class="fas fa-paper-plane"></i> Responder') +
+            '</button>' +
+            (modoEdicao
+              ? '<button type="button" class="btn" style="background:#e2e8f0" onclick="carregarDuvidas()">Cancelar</button>'
+              : '<button type="button" class="btn" style="background:#e2e8f0" onclick="arquivarDuvida(\'' + id + '\')">Arquivar</button>') +
+            '<button type="button" class="btn" style="background:#fee2e2;color:#b91c1c;margin-left:auto" onclick="excluirDuvida(\'' + id + '\')"><i class="fas fa-trash"></i> Excluir</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
     async function carregarDuvidas() {
       const box = document.getElementById('lista-duvidas-admin');
       if (!box) return;
@@ -1383,7 +1426,7 @@
         .from('tira_duvida')
         .select('*, softwares(nome)')
         .order('criado_em', { ascending: false })
-        .limit(80);
+        .limit(100);
       if (error) {
         box.innerHTML = '<p style="color:#b91c1c">' + error.message + '</p>';
         return;
@@ -1392,66 +1435,66 @@
         box.innerHTML = '<p style="color:#64748b">Nenhuma dúvida ainda.</p>';
         return;
       }
+      window._jdcDuvidasCache = data;
       box.innerHTML = data.map(function (d) {
         const sw = (d.softwares && d.softwares.nome) || '—';
         const foto = d.foto_url
           ? '<div style="margin:8px 0"><img src="' + d.foto_url + '" alt="" style="max-width:160px;border-radius:8px;border:1px solid #e2e8f0"></div>'
           : '';
         const anexos = htmlAnexoResposta(d);
-        const pendente = d.status === 'pendente';
+        const pendente = d.status === 'pendente' || !d.status;
+        const respondida = d.status === 'respondida';
+        const arquivada = d.status === 'arquivada';
+
+        var acoesRespondida = '';
+        if (respondida || arquivada) {
+          acoesRespondida =
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' +
+              '<button type="button" class="btn" style="background:#e0e7ff;color:#3730a3;padding:8px 14px" onclick="abrirEdicaoDuvida(\'' + d.id + '\')"><i class="fas fa-edit"></i> Editar resposta</button>' +
+              (respondida
+                ? '<button type="button" class="btn" style="background:#e2e8f0;padding:8px 14px" onclick="arquivarDuvida(\'' + d.id + '\')"><i class="fas fa-archive"></i> Arquivar</button>'
+                : '<button type="button" class="btn" style="background:#dcfce7;color:#166534;padding:8px 14px" onclick="reativarDuvida(\'' + d.id + '\')"><i class="fas fa-undo"></i> Reabrir</button>') +
+              '<button type="button" class="btn" style="background:#fee2e2;color:#b91c1c;padding:8px 14px" onclick="excluirDuvida(\'' + d.id + '\')"><i class="fas fa-trash"></i> Excluir</button>' +
+            '</div>';
+        }
+
         return (
           '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px">' +
             '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px">' +
-              '<strong style="color:#0a1f4d">' + (d.nome || 'Visitante') + '</strong>' +
-              '<span style="font-size:0.8rem;color:#64748b">' + sw + ' · ' + (d.status || '') + '</span>' +
+              '<strong style="color:#0a1f4d">' + escTxt(d.nome || 'Visitante') + '</strong>' +
+              '<span style="font-size:0.8rem;color:#64748b">' + escTxt(sw) + ' · ' + escTxt(d.status || 'pendente') + '</span>' +
             '</div>' +
-            '<p style="margin-bottom:6px">' + (d.pergunta || '') + '</p>' +
-            '<p style="font-size:0.8rem;color:#94a3b8;margin-bottom:8px">' + (d.telefone || '') +
+            '<p style="margin-bottom:6px">' + escTxt(d.pergunta || '') + '</p>' +
+            '<p style="font-size:0.8rem;color:#94a3b8;margin-bottom:8px">' + escTxt(d.telefone || '') +
               (d.criado_em ? ' · ' + new Date(d.criado_em).toLocaleString('pt-BR') : '') + '</p>' +
             foto +
-            (d.resposta
-              ? '<div style="background:#fff;border-left:3px solid #22c55e;padding:8px 12px;border-radius:0 8px 8px 0;margin-bottom:10px"><strong>Resposta:</strong> ' + d.resposta + anexos + '</div>'
+            (d.resposta && !pendente
+              ? '<div style="background:#fff;border-left:3px solid #22c55e;padding:8px 12px;border-radius:0 8px 8px 0;margin-bottom:10px"><strong>Resposta:</strong> ' +
+                escTxt(d.resposta || '') + anexos + acoesRespondida + '</div>'
               : '') +
-            (pendente
-              ? '<div style="display:flex;flex-direction:column;gap:10px">' +
-                  '<textarea id="resp-' + d.id + '" rows="3" placeholder="Ex: Baixe o ZIP, extraia e rode o instalador. Veja a foto do passo a passo..." style="width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:8px"></textarea>' +
-                  '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">' +
-                    '<label style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px dashed #94a3b8;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:0.9rem;color:#0a1f4d">' +
-                      '<i class="fas fa-camera"></i> Foto (opcional)' +
-                      '<input type="file" id="resp-foto-' + d.id + '" accept="image/*" style="display:none">' +
-                    '</label>' +
-                    '<span id="resp-foto-name-' + d.id + '" style="font-size:0.85rem;color:#64748b"></span>' +
-                    '<label style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px dashed #94a3b8;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:0.9rem;color:#0a1f4d">' +
-                      '<i class="fas fa-file-archive"></i> ZIP/RAR (opcional)' +
-                      '<input type="file" id="resp-file-' + d.id + '" accept=".zip,.rar,.7z,.exe,.msi,application/zip,application/x-rar-compressed,application/octet-stream" style="display:none">' +
-                    '</label>' +
-                    '<span id="resp-file-name-' + d.id + '" style="font-size:0.85rem;color:#64748b"></span>' +
-                    '<button class="btn btn-primary" onclick="responderDuvida(\'' + d.id + '\')">Responder</button>' +
-                    '<button class="btn" style="background:#e2e8f0" onclick="arquivarDuvida(\'' + d.id + '\')">Arquivar</button>' +
-                  '</div>' +
-                '</div>'
-              : '') +
+            '<div id="edit-slot-' + d.id + '">' +
+              (pendente ? htmlFormResposta(d, false) : '') +
+            '</div>' +
           '</div>'
         );
       }).join('');
+    }
 
-      data.forEach(function (d) {
-        if (d.status !== 'pendente') return;
-        var fotoInp = document.getElementById('resp-foto-' + d.id);
-        var fotoLbl = document.getElementById('resp-foto-name-' + d.id);
-        if (fotoInp && fotoLbl) {
-          fotoInp.addEventListener('change', function () {
-            fotoLbl.textContent = (fotoInp.files && fotoInp.files[0]) ? fotoInp.files[0].name : '';
-          });
-        }
-        var fileInp = document.getElementById('resp-file-' + d.id);
-        var fileLbl = document.getElementById('resp-file-name-' + d.id);
-        if (fileInp && fileLbl) {
-          fileInp.addEventListener('change', function () {
-            fileLbl.textContent = (fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : '';
-          });
-        }
-      });
+    function abrirEdicaoDuvida(id) {
+      var data = window._jdcDuvidasCache || [];
+      var d = null;
+      for (var i = 0; i < data.length; i++) {
+        if (String(data[i].id) === String(id)) { d = data[i]; break; }
+      }
+      if (!d) return showMsg('msg-duvidas', 'Dúvida não encontrada na lista. Atualize a página.', false);
+      var slot = document.getElementById('edit-slot-' + id);
+      if (!slot) return;
+      slot.innerHTML = htmlFormResposta(d, true);
+      var ta = document.getElementById('resp-' + id);
+      if (ta) {
+        ta.focus();
+        try { ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
     }
 
     async function responderDuvida(id) {
@@ -1462,11 +1505,19 @@
       const fotoFile = (fotoInput && fotoInput.files && fotoInput.files[0]) ? fotoInput.files[0] : null;
       const arqFile = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
 
-      if (!texto && !fotoFile && !arqFile) {
+      // Em edição, pode salvar só o texto sem novo anexo
+      var cache = window._jdcDuvidasCache || [];
+      var atual = null;
+      for (var i = 0; i < cache.length; i++) {
+        if (String(cache[i].id) === String(id)) { atual = cache[i]; break; }
+      }
+      var jaTemResposta = atual && atual.resposta;
+
+      if (!texto && !fotoFile && !arqFile && !jaTemResposta) {
         return showMsg('msg-duvidas', 'Digite a resposta ou anexe foto/ZIP', false);
       }
 
-      showMsg('msg-duvidas', 'Publicando resposta...', true);
+      showMsg('msg-duvidas', 'Salvando...', true);
 
       let fotoUrl = null;
       let arquivoUrl = null;
@@ -1498,7 +1549,7 @@
       }
 
       const payload = {
-        resposta: texto || (arquivoNome ? ('Arquivo de correção: ' + arquivoNome) : (fotoUrl ? 'Resposta com imagem' : 'Respondido')),
+        resposta: texto || (atual && atual.resposta) || (arquivoNome ? ('Arquivo de correção: ' + arquivoNome) : (fotoUrl ? 'Resposta com imagem' : 'Respondido')),
         status: 'respondida',
         respondido_em: new Date().toISOString()
       };
@@ -1514,15 +1565,41 @@
       var extras = [];
       if (fotoUrl) extras.push('foto');
       if (arquivoUrl) extras.push('arquivo');
-      showMsg('msg-duvidas', 'Resposta publicada' + (extras.length ? ' (com ' + extras.join(' + ') + ')!' : '!'));
+      showMsg('msg-duvidas', 'Resposta salva' + (extras.length ? ' (com ' + extras.join(' + ') + ')!' : '!'));
       carregarDuvidas();
     }
 
     async function arquivarDuvida(id) {
+      if (!confirm('Arquivar esta dúvida? Ela deixa de aparecer publicamente.')) return;
       const { error } = await sb().from('tira_duvida').update({ status: 'arquivada' }).eq('id', id);
       if (error) return showMsg('msg-duvidas', error.message, false);
+      showMsg('msg-duvidas', 'Dúvida arquivada.');
       carregarDuvidas();
     }
+
+    async function reativarDuvida(id) {
+      const { error } = await sb().from('tira_duvida').update({ status: 'respondida' }).eq('id', id);
+      if (error) return showMsg('msg-duvidas', error.message, false);
+      showMsg('msg-duvidas', 'Dúvida reaberta como respondida.');
+      carregarDuvidas();
+    }
+
+    async function excluirDuvida(id) {
+      if (!confirm('Excluir permanentemente esta dúvida? Isso não pode ser desfeito.')) return;
+      const { error } = await sb().from('tira_duvida').delete().eq('id', id);
+      if (error) return showMsg('msg-duvidas', 'Erro ao excluir: ' + error.message, false);
+      showMsg('msg-duvidas', 'Dúvida excluída.');
+      carregarDuvidas();
+    }
+
+    // Expõe no window para os botões onclick
+    window.carregarDuvidas = carregarDuvidas;
+    window.abrirEdicaoDuvida = abrirEdicaoDuvida;
+    window.responderDuvida = responderDuvida;
+    window.arquivarDuvida = arquivarDuvida;
+    window.reativarDuvida = reativarDuvida;
+    window.excluirDuvida = excluirDuvida;
+
 
     // ===== Leads =====
     async function carregarLeads() {

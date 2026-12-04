@@ -754,16 +754,7 @@
         form.reset();
         var prev = document.getElementById('fc-foto-preview');
         if (prev) prev.style.display = 'none';
-        fb('Dúvida enviada! O gestor foi avisado' + (fotoUrl ? ' (com foto).' : '.'), true);
-
-        var textoWa =
-          '📩 *Tira-dúvida / Fale Conosco — JDC*%0A' +
-          'Nome: ' + encodeURIComponent(nome) + '%0A' +
-          'Tel: ' + encodeURIComponent(tel) + '%0A' +
-          'Assunto: ' + encodeURIComponent(assunto) + '%0A' +
-          'Mensagem: ' + encodeURIComponent(mensagem) +
-          (fotoUrl ? '%0AFoto: ' + encodeURIComponent(fotoUrl) : '');
-        try { window.open('https://wa.me/5565999460391?text=' + textoWa, '_blank', 'noopener'); } catch (_) {}
+        fb('Dúvida enviada! O gestor verá no painel (Tira-dúvidas)' + (fotoUrl ? ' — com foto.' : '.'), true);
       } catch (err) {
         console.error(err);
         var detalhe = (err && (err.message || err.error_description || err.msg)) ? String(err.message || err.error_description || err.msg) : '';

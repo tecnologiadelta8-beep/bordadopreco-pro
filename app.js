@@ -88,6 +88,10 @@ window.addEventListener("load", function () {
   const INTERVAL_MS = 5000;
   const dotsBox = document.getElementById("hero-slider-dots");
 
+  // Prioridade: 1) programas postados (DB), 2) ícones dos 4 softwares + JDC, 3) imagens do tira-dúvidas
+  // Limite máximo de slides no carrossel
+  const MAX_SLIDES = 15;
+
   const SLIDES_BASE = [
     { src: "wilcom-e4.jpg", caption: "Wilcom e4" },
     { src: "wilcom-e2.jpg", caption: "Wilcom e2" },
@@ -189,27 +193,65 @@ window.addEventListener("load", function () {
         null;
       if (!client || !client.from) return;
 
+      const seen = new Set();
+      const programas = []; // prioridade 1: programas postados
+      const faqImgs = [];   // prioridade 3: imagens do tira-dúvidas
+
+      // 1) Softwares ativos com imagem
       const { data, error } = await client
         .from("softwares")
         .select("nome, imagem_url, foto_url, ativo")
         .order("nome");
 
-      if (error || !data) return;
+      if (!error && data) {
+        data.forEach(function (s) {
+          if (s.ativo === false) return;
+          const url = (s.imagem_url || s.foto_url || "").trim();
+          if (!url || seen.has(url)) return;
+          seen.add(url);
+          programas.push({ src: url, caption: s.nome || "Software" });
+        });
+      }
 
-      const extras = [];
-      const seen = new Set(SLIDES_BASE.map((s) => s.src));
+      // 3) Algumas fotos de dúvidas respondidas (para enriquecer o carrossel)
+      try {
+        const { data: duvidas } = await client
+          .from("tira_duvida")
+          .select("foto_url, pergunta, status")
+          .eq("status", "respondida")
+          .not("foto_url", "is", null)
+          .order("respondido_em", { ascending: false })
+          .limit(6);
 
-      data.forEach(function (s) {
-        if (s.ativo === false) return;
-        const url = (s.imagem_url || s.foto_url || "").trim();
-        if (!url || seen.has(url)) return;
-        seen.add(url);
-        extras.push({ src: url, caption: s.nome || "Software" });
+        if (duvidas && duvidas.length) {
+          duvidas.forEach(function (d) {
+            const url = (d.foto_url || "").trim();
+            if (!url || seen.has(url)) return;
+            seen.add(url);
+            const cap = (d.pergunta || "Tira-dúvidas").slice(0, 40);
+            faqImgs.push({ src: url, caption: cap + (cap.length >= 40 ? "…" : "") });
+          });
+        }
+      } catch (e2) {
+        // silencioso — tira_duvida pode não ter foto ainda
+      }
+
+      // Monta na ordem de prioridade e limita a MAX_SLIDES
+      // programas postados → ícones dos 4 softwares + JDC → imagens do tira-dúvidas
+      const baseFiltered = SLIDES_BASE.filter(function (s) {
+        if (seen.has(s.src)) return false;
+        seen.add(s.src);
+        return true;
       });
 
-      if (!extras.length) return;
+      let combined = programas.concat(baseFiltered).concat(faqImgs);
+      if (combined.length > MAX_SLIDES) {
+        combined = combined.slice(0, MAX_SLIDES);
+      }
 
-      slidesData = extras.concat(SLIDES_BASE);
+      if (combined.length === 0) return;
+
+      slidesData = combined;
       renderSlides();
       start();
     } catch (e) {

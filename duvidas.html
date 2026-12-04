@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1f4d">
+  <meta name="description" content="Dúvidas frequentes e tira-dúvidas respondidas - JDC Tecnologia em Bordados">
+  <title>Dúvidas Frequentes | JDC Tecnologia em Bordados</title>
+  
+  <link rel="icon" type="image/png" sizes="32x32" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+  <link rel="shortcut icon" type="image/png" href="icon-192.png">
+  
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="JDC Tecnologia em Bordados">
+  <meta property="og:title" content="Dúvidas Frequentes | JDC Tecnologia em Bordados">
+  <meta property="og:description" content="Perguntas e respostas sobre softwares e serviços de bordado da JDC.">
+  <meta property="og:url" content="https://jdctecnologiaembordados.com.br/duvidas.html">
+  <meta property="og:image" content="https://jdctecnologiaembordados.com.br/icon-512.png">
+  
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    .duvidas-page { padding: 40px 0 80px; }
+    .duvidas-intro {
+      max-width: 720px;
+      margin: 0 auto 32px;
+      text-align: center;
+      color: #64748b;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+    .duvida-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(10, 31, 77, 0.06);
+      transition: box-shadow 0.2s;
+    }
+    .duvida-card:hover {
+      box-shadow: 0 8px 24px rgba(10, 31, 77, 0.1);
+    }
+    .duvida-pergunta {
+      font-weight: 700;
+      color: #0a1f4d;
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .duvida-pergunta i {
+      color: #f5c518;
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+    .duvida-meta {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+    .duvida-foto {
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin: 10px 0 14px;
+      display: block;
+      object-fit: contain;
+      background: #f8fafc;
+    }
+    .duvida-resposta {
+      background: #f0fdf4;
+      border-left: 4px solid #22c55e;
+      padding: 14px 16px;
+      border-radius: 0 12px 12px 0;
+      color: #166534;
+      line-height: 1.55;
+      font-size: 0.98rem;
+    }
+    .duvida-resposta strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #14532d;
+    }
+    .duvidas-vazio {
+      text-align: center;
+      padding: 48px 20px;
+      color: #94a3b8;
+      background: #f8fafc;
+      border-radius: 16px;
+      border: 1px dashed #cbd5e1;
+    }
+    .duvidas-vazio i {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      color: #cbd5e1;
+    }
+    .duvidas-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 36px;
+    }
+    .loading-duvidas {
+      text-align: center;
+      padding: 40px;
+      color: #64748b;
+    }
+    .software-tag {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="header" id="header">
+    <div class="container header-content">
+      <a href="index.html" class="logo">
+        <div class="logo-icon"><img src="icon-192.png" alt="JDC" style="width:100%;height:100%;object-fit:contain;border-radius:50%;"></div>
+        <div class="logo-text">
+          <span class="logo-main">JDC</span>
+          <span class="logo-sub">Tecnologia em Bordados</span>
+        </div>
+      </a>
+      
+      <nav class="nav" id="nav">
+        <a href="index.html" class="nav-link">Início</a>
+        <a href="index.html#servicos" class="nav-link">Serviços</a>
+        <a href="softwares.html" class="nav-link">Softwares</a>
+        <a href="index.html#video-aulas" class="nav-link">Vídeo Aulas</a>
+        <a href="download.html" class="nav-link">Download</a>
+        <a href="duvidas.html" class="nav-link active">Dúvidas</a>
+        <a href="index.html#contato" class="nav-link">Contato</a>
+      </nav>
+      
+      <div class="header-actions">
+        <div id="auth-area">
+          <a href="login.html" class="btn-entrar">
+            <i class="fas fa-sign-in-alt"></i> Entrar
+          </a>
+        </div>
+        <a href="https://wa.me/5565999460391" class="btn-whatsapp-header" target="_blank" rel="noopener">
+          <i class="fab fa-whatsapp"></i> <span>WhatsApp</span>
+        </a>
+      </div>
+      
+      <button class="menu-toggle" id="menu-toggle" aria-label="Menu">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="page-hero">
+      <div class="container">
+        <h1><i class="fas fa-comments" style="margin-right:10px;opacity:0.85"></i> Dúvidas Frequentes</h1>
+        <p>Perguntas respondidas pela equipe JDC sobre softwares e serviços</p>
+      </div>
+    </div>
+
+    <section class="duvidas-page">
+      <div class="container">
+        <p class="duvidas-intro">
+          Aqui ficam as dúvidas que já foram respondidas. Se a sua ainda não estiver na lista,
+          envie pelo formulário na página do software ou fale conosco no WhatsApp.
+        </p>
+
+        <div id="lista-duvidas-geral" class="loading-duvidas">
+          <i class="fas fa-spinner fa-spin"></i> Carregando dúvidas...
+        </div>
+
+        <div class="duvidas-actions">
+          <a href="softwares.html" class="btn btn-primary">
+            <i class="fas fa-laptop-code"></i> Ver Softwares
+          </a>
+          <a href="https://wa.me/5565999460391?text=Olá! Tenho uma dúvida sobre os softwares/serviços da JDC." class="btn btn-secondary" style="background:#0a1f4d;color:#fff;border-color:#0a1f4d;" target="_blank" rel="noopener">
+            <i class="fab fa-whatsapp"></i> Perguntar no WhatsApp
+          </a>
+          <a href="index.html" class="btn btn-outline">
+            <i class="fas fa-home"></i> Voltar ao início
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom" style="border:none;padding-top:0;">
+        <p>© 2026 JDC Tecnologia em Bordados. Todos os direitos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatDate(iso) {
+        if (!iso) return "";
+        try {
+          const d = new Date(iso);
+          return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+        } catch (e) {
+          return "";
+        }
+      }
+
+      async function carregarDuvidasGeral() {
+        const box = document.getElementById("lista-duvidas-geral");
+        if (!box) return;
+
+        try {
+          if (typeof initSupabase === "function") initSupabase();
+          const client =
+            (typeof getSupabase === "function" && getSupabase()) ||
+            window.jdcSb ||
+            window.supabaseClient ||
+            null;
+
+          if (!client || !client.from) {
+            box.innerHTML = '<div class="duvidas-vazio"><i class="fas fa-exclamation-circle"></i><p>Não foi possível carregar as dúvidas no momento.</p></div>';
+            return;
+          }
+
+          // Busca dúvidas respondidas (mais recentes primeiro)
+          let query = client
+            .from("tira_duvida")
+            .select("id, nome, pergunta, foto_url, resposta, respondido_em, criado_em, software_id, status")
+            .eq("status", "respondida")
+            .order("respondido_em", { ascending: false })
+            .limit(50);
+
+          const { data, error } = await query;
+
+          if (error) {
+            console.warn("duvidas:", error);
+            box.innerHTML = '<div class="duvidas-vazio"><i class="fas fa-exclamation-circle"></i><p>Erro ao carregar. Tente novamente mais tarde.</p></div>';
+            return;
+          }
+
+          if (!data || !data.length) {
+            box.innerHTML =
+              '<div class="duvidas-vazio">' +
+              '<i class="fas fa-comments"></i>' +
+              "<p>Nenhuma dúvida respondida ainda.</p>" +
+              "<p style=\"margin-top:8px;font-size:0.9rem\">Envie a sua pela página do software ou pelo WhatsApp!</p>" +
+              "</div>";
+            return;
+          }
+
+          // Opcional: mapear nome do software
+          const softMap = {};
+          try {
+            const ids = [...new Set(data.map((d) => d.software_id).filter(Boolean))];
+            if (ids.length) {
+              const { data: softs } = await client.from("softwares").select("id, nome").in("id", ids);
+              if (softs) softs.forEach((s) => (softMap[s.id] = s.nome));
+            }
+          } catch (e) {}
+
+          box.innerHTML = data
+            .map(function (d) {
+              const softName = d.software_id && softMap[d.software_id] ? softMap[d.software_id] : "";
+              const foto = d.foto_url
+                ? '<img class="duvida-foto" src="' + escapeHtml(d.foto_url) + '" alt="Foto da dúvida" loading="lazy">'
+                : "";
+              const metaParts = [];
+              if (d.nome) metaParts.push(escapeHtml(d.nome));
+              if (d.respondido_em || d.criado_em) metaParts.push(formatDate(d.respondido_em || d.criado_em));
+              const meta = metaParts.length ? '<div class="duvida-meta">' + metaParts.join(" · ") + "</div>" : "";
+
+              return (
+                '<article class="duvida-card">' +
+                '<div class="duvida-pergunta"><i class="fas fa-question-circle"></i><span>' +
+                escapeHtml(d.pergunta || "") +
+                (softName ? ' <span class="software-tag">' + escapeHtml(softName) + "</span>" : "") +
+                "</span></div>" +
+                meta +
+                foto +
+                '<div class="duvida-resposta"><strong><i class="fas fa-check-circle"></i> Resposta JDC</strong>' +
+                escapeHtml(d.resposta || "").replace(/\n/g, "<br>") +
+                "</div>" +
+                "</article>"
+              );
+            })
+            .join("");
+        } catch (e) {
+          console.error(e);
+          box.innerHTML = '<div class="duvidas-vazio"><i class="fas fa-exclamation-circle"></i><p>Erro inesperado ao carregar as dúvidas.</p></div>';
+        }
+      }
+
+      // Menu mobile (reaproveita se app.js já tiver)
+      document.addEventListener("DOMContentLoaded", function () {
+        const toggle = document.getElementById("menu-toggle");
+        const nav = document.getElementById("nav");
+        if (toggle && nav) {
+          toggle.addEventListener("click", function () {
+            nav.classList.toggle("open");
+            toggle.classList.toggle("active");
+          });
+        }
+        carregarDuvidasGeral();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -249,7 +249,7 @@
           // Busca dúvidas respondidas (mais recentes primeiro)
           let query = client
             .from("tira_duvida")
-            .select("id, nome, pergunta, foto_url, resposta, respondido_em, criado_em, software_id, status")
+            .select("id, nome, pergunta, foto_url, resposta, respondido_em, criado_em, software_id, status, arquivo_resposta_url, arquivo_resposta_nome, foto_resposta_url")
             .eq("status", "respondida")
             .order("respondido_em", { ascending: false })
             .limit(50);
@@ -303,6 +303,14 @@
                 foto +
                 '<div class="duvida-resposta"><strong><i class="fas fa-check-circle"></i> Resposta JDC</strong>' +
                 escapeHtml(d.resposta || "").replace(/\n/g, "<br>") +
+                (d.foto_resposta_url
+                  ? '<img class="duvida-foto" src="' + escapeHtml(d.foto_resposta_url) + '" alt="Foto da resposta" style="margin-top:12px">'
+                  : '') +
+                (d.arquivo_resposta_url
+                  ? '<div style="margin-top:12px"><a href="' + escapeHtml(d.arquivo_resposta_url) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;background:#e0e7ff;color:#3730a3;padding:10px 14px;border-radius:10px;font-weight:600;text-decoration:none"><i class="fas fa-file-archive"></i> Baixar correção' +
+                    (d.arquivo_resposta_nome ? ' (' + escapeHtml(d.arquivo_resposta_nome) + ')' : '') +
+                    '</a></div>'
+                  : '') +
                 "</div>" +
                 "</article>"
               );

@@ -1344,6 +1344,38 @@
     }
 
     // ===== Tira-dúvidas =====
+    async function uploadArquivoResposta(file, pasta) {
+      if (!file) return null;
+      const client = sb();
+      if (!client) throw new Error('Sem conexão');
+      const nomeOriginal = (file.name || 'arquivo').replace(/[^\w.\-()+\[\] ]+/g, '_');
+      const pastaOk = pasta || 'correcoes';
+      const path = pastaOk + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' + nomeOriginal.slice(0, 80);
+      const { data, error } = await client.storage.from('duvidas').upload(path, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type || 'application/octet-stream'
+      });
+      if (error) throw error;
+      const pub = client.storage.from('duvidas').getPublicUrl(data.path);
+      return {
+        url: (pub && pub.data && pub.data.publicUrl) ? pub.data.publicUrl : null,
+        nome: nomeOriginal
+      };
+    }
+
+    function htmlAnexoResposta(d) {
+      var parts = '';
+      if (d.foto_resposta_url) {
+        parts += '<div style="margin:8px 0"><img src="' + d.foto_resposta_url + '" alt="Foto da resposta" style="max-width:220px;border-radius:8px;border:1px solid #e2e8f0"></div>';
+      }
+      if (d.arquivo_resposta_url) {
+        parts += '<div style="margin:8px 0"><a href="' + d.arquivo_resposta_url + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#e0e7ff;color:#3730a3;padding:8px 12px;border-radius:8px;font-weight:600;text-decoration:none;font-size:0.9rem"><i class="fas fa-file-archive"></i> ' +
+          (d.arquivo_resposta_nome || 'Baixar arquivo da correção') + '</a></div>';
+      }
+      return parts;
+    }
+
     async function carregarDuvidas() {
       const box = document.getElementById('lista-duvidas-admin');
       if (!box) return;
@@ -1365,6 +1397,7 @@
         const foto = d.foto_url
           ? '<div style="margin:8px 0"><img src="' + d.foto_url + '" alt="" style="max-width:160px;border-radius:8px;border:1px solid #e2e8f0"></div>'
           : '';
+        const anexos = htmlAnexoResposta(d);
         const pendente = d.status === 'pendente';
         return (
           '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px">' +
@@ -1377,31 +1410,111 @@
               (d.criado_em ? ' · ' + new Date(d.criado_em).toLocaleString('pt-BR') : '') + '</p>' +
             foto +
             (d.resposta
-              ? '<div style="background:#fff;border-left:3px solid #22c55e;padding:8px 12px;border-radius:0 8px 8px 0;margin-bottom:10px"><strong>Resposta:</strong> ' + d.resposta + '</div>'
+              ? '<div style="background:#fff;border-left:3px solid #22c55e;padding:8px 12px;border-radius:0 8px 8px 0;margin-bottom:10px"><strong>Resposta:</strong> ' + d.resposta + anexos + '</div>'
               : '') +
             (pendente
-              ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">' +
-                  '<textarea id="resp-' + d.id + '" rows="2" placeholder="Sua resposta..." style="flex:1;min-width:200px;padding:10px;border:1px solid #e2e8f0;border-radius:8px"></textarea>' +
-                  '<button class="btn btn-primary" onclick="responderDuvida(\'' + d.id + '\')">Responder</button>' +
-                  '<button class="btn" style="background:#e2e8f0" onclick="arquivarDuvida(\'' + d.id + '\')">Arquivar</button>' +
+              ? '<div style="display:flex;flex-direction:column;gap:10px">' +
+                  '<textarea id="resp-' + d.id + '" rows="3" placeholder="Ex: Baixe o ZIP, extraia e rode o instalador. Veja a foto do passo a passo..." style="width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:8px"></textarea>' +
+                  '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">' +
+                    '<label style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px dashed #94a3b8;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:0.9rem;color:#0a1f4d">' +
+                      '<i class="fas fa-camera"></i> Foto (opcional)' +
+                      '<input type="file" id="resp-foto-' + d.id + '" accept="image/*" style="display:none">' +
+                    '</label>' +
+                    '<span id="resp-foto-name-' + d.id + '" style="font-size:0.85rem;color:#64748b"></span>' +
+                    '<label style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px dashed #94a3b8;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:0.9rem;color:#0a1f4d">' +
+                      '<i class="fas fa-file-archive"></i> ZIP/RAR (opcional)' +
+                      '<input type="file" id="resp-file-' + d.id + '" accept=".zip,.rar,.7z,.exe,.msi,application/zip,application/x-rar-compressed,application/octet-stream" style="display:none">' +
+                    '</label>' +
+                    '<span id="resp-file-name-' + d.id + '" style="font-size:0.85rem;color:#64748b"></span>' +
+                    '<button class="btn btn-primary" onclick="responderDuvida(\'' + d.id + '\')">Responder</button>' +
+                    '<button class="btn" style="background:#e2e8f0" onclick="arquivarDuvida(\'' + d.id + '\')">Arquivar</button>' +
+                  '</div>' +
                 '</div>'
               : '') +
           '</div>'
         );
       }).join('');
+
+      data.forEach(function (d) {
+        if (d.status !== 'pendente') return;
+        var fotoInp = document.getElementById('resp-foto-' + d.id);
+        var fotoLbl = document.getElementById('resp-foto-name-' + d.id);
+        if (fotoInp && fotoLbl) {
+          fotoInp.addEventListener('change', function () {
+            fotoLbl.textContent = (fotoInp.files && fotoInp.files[0]) ? fotoInp.files[0].name : '';
+          });
+        }
+        var fileInp = document.getElementById('resp-file-' + d.id);
+        var fileLbl = document.getElementById('resp-file-name-' + d.id);
+        if (fileInp && fileLbl) {
+          fileInp.addEventListener('change', function () {
+            fileLbl.textContent = (fileInp.files && fileInp.files[0]) ? fileInp.files[0].name : '';
+          });
+        }
+      });
     }
 
     async function responderDuvida(id) {
       const ta = document.getElementById('resp-' + id);
       const texto = ta ? ta.value.trim() : '';
-      if (!texto) return showMsg('msg-duvidas', 'Digite a resposta', false);
-      const { error } = await sb().from('tira_duvida').update({
-        resposta: texto,
+      const fotoInput = document.getElementById('resp-foto-' + id);
+      const fileInput = document.getElementById('resp-file-' + id);
+      const fotoFile = (fotoInput && fotoInput.files && fotoInput.files[0]) ? fotoInput.files[0] : null;
+      const arqFile = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+
+      if (!texto && !fotoFile && !arqFile) {
+        return showMsg('msg-duvidas', 'Digite a resposta ou anexe foto/ZIP', false);
+      }
+
+      showMsg('msg-duvidas', 'Publicando resposta...', true);
+
+      let fotoUrl = null;
+      let arquivoUrl = null;
+      let arquivoNome = null;
+
+      try {
+        if (fotoFile) {
+          if (fotoFile.size > 12 * 1024 * 1024) {
+            return showMsg('msg-duvidas', 'Foto muito grande (máx. ~12 MB).', false);
+          }
+          showMsg('msg-duvidas', 'Enviando foto...', true);
+          const upF = await uploadArquivoResposta(fotoFile, 'respostas-foto');
+          fotoUrl = upF && upF.url;
+          if (!fotoUrl) throw new Error('Falha no upload da foto');
+        }
+        if (arqFile) {
+          if (arqFile.size > 55 * 1024 * 1024) {
+            return showMsg('msg-duvidas', 'Arquivo muito grande (máx. ~50 MB).', false);
+          }
+          showMsg('msg-duvidas', 'Enviando ZIP/arquivo...', true);
+          const upA = await uploadArquivoResposta(arqFile, 'correcoes');
+          arquivoUrl = upA && upA.url;
+          arquivoNome = upA && upA.nome;
+          if (!arquivoUrl) throw new Error('Falha no upload do arquivo');
+        }
+      } catch (upErr) {
+        console.error(upErr);
+        return showMsg('msg-duvidas', 'Erro no upload: ' + (upErr.message || upErr) + '. Confira o bucket "duvidas".', false);
+      }
+
+      const payload = {
+        resposta: texto || (arquivoNome ? ('Arquivo de correção: ' + arquivoNome) : (fotoUrl ? 'Resposta com imagem' : 'Respondido')),
         status: 'respondida',
         respondido_em: new Date().toISOString()
-      }).eq('id', id);
+      };
+      if (fotoUrl) payload.foto_resposta_url = fotoUrl;
+      if (arquivoUrl) {
+        payload.arquivo_resposta_url = arquivoUrl;
+        payload.arquivo_resposta_nome = arquivoNome || null;
+      }
+
+      const { error } = await sb().from('tira_duvida').update(payload).eq('id', id);
       if (error) return showMsg('msg-duvidas', error.message, false);
-      showMsg('msg-duvidas', 'Resposta publicada na página do software!');
+
+      var extras = [];
+      if (fotoUrl) extras.push('foto');
+      if (arquivoUrl) extras.push('arquivo');
+      showMsg('msg-duvidas', 'Resposta publicada' + (extras.length ? ' (com ' + extras.join(' + ') + ')!' : '!'));
       carregarDuvidas();
     }
 

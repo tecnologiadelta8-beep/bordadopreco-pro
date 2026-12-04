@@ -1255,6 +1255,14 @@
       const dataStr = d.respondido_em
         ? new Date(d.respondido_em).toLocaleDateString('pt-BR')
         : '';
+      var fotoResp = d.foto_resposta_url
+        ? '<img class="duvida-foto" src="' + escapeHtml(d.foto_resposta_url) + '" alt="Foto da resposta" style="margin-top:10px">'
+        : '';
+      var anexo = d.arquivo_resposta_url
+        ? '<div style="margin-top:10px"><a href="' + escapeHtml(d.arquivo_resposta_url) + '" target="_blank" rel="noopener" class="btn btn-outline" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;font-size:0.9rem"><i class="fas fa-file-archive"></i> Baixar correção' +
+          (d.arquivo_resposta_nome ? ' (' + escapeHtml(d.arquivo_resposta_nome) + ')' : '') +
+          '</a></div>'
+        : '';
       return (
         '<div class="duvida-item">' +
           '<div class="duvida-pergunta">' + escapeHtml(d.pergunta || '') + '</div>' +
@@ -1262,7 +1270,7 @@
             (dataStr ? ' · ' + dataStr : '') + '</div>' +
           foto +
           '<div class="duvida-resposta"><strong>Resposta JDC:</strong> ' +
-            escapeHtml(d.resposta || '') + '</div>' +
+            escapeHtml(d.resposta || '').replace(/\n/g, '<br>') + fotoResp + anexo + '</div>' +
         '</div>'
       );
     }).join('');

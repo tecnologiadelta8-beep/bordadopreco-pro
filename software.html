@@ -1914,7 +1914,9 @@
       }
     } catch (upErr) {
       console.error(upErr);
-      return showMsg('msg-duvida', 'Não foi possível enviar a foto. Tente outra imagem ou envie sem foto.', false);
+      // Não bloqueia: envia a pergunta sem foto
+      showMsg('msg-duvida', 'Foto não enviada. Enviando só o texto...', true);
+      fotoUrl = null;
     }
 
     const duvData = {
@@ -1923,11 +1925,25 @@
       telefone: telefone,
       pergunta: pergunta,
       foto_url: fotoUrl || null,
-      status: 'pendente'
+      status: 'pendente',
+      resposta: ''
     };
     if (clienteId) duvData.cliente_id = clienteId;
 
-    const { error } = await client.from('tira_duvida').insert(duvData);
+    let { error } = await client.from('tira_duvida').insert(duvData);
+
+    // Fallback se o banco ainda estiver no schema antigo
+    if (error) {
+      console.warn('Insert completo falhou, tentando schema mínimo:', error);
+      const perguntaCompleta = pergunta + '\n\n— ' + nome + ' | ' + telefone;
+      const r2 = await client.from('tira_duvida').insert({
+        software_id: software.id,
+        pergunta: perguntaCompleta,
+        foto_url: fotoUrl || null,
+        resposta: ''
+      });
+      error = r2.error;
+    }
 
     // Lead também
     try {
@@ -1942,7 +1958,7 @@
     } catch (err) {}
 
     if (error) {
-      showMsg('msg-duvida', 'Não foi possível enviar. Tente de novo.', false);
+      showMsg('msg-duvida', 'Não foi possível enviar: ' + (error.message || 'tente de novo'), false);
       return;
     }
     showMsg('msg-duvida', 'Dúvida enviada! Assim que respondermos, ela aparece aqui para todos.', true);

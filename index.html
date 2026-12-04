@@ -666,7 +666,7 @@
       if (!file || !client) return null;
       var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (!ext || ext.length > 5) ext = 'jpg';
-      var path = 'duvidas/contato-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      var path = 'contato-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
       var up = await client.storage.from('duvidas').upload(path, file, {
         cacheControl: '3600',
         upsert: false,
@@ -697,30 +697,50 @@
       try {
         if (typeof initSupabase === 'function') initSupabase();
         var client = (typeof getSupabase === 'function' && getSupabase()) || window.jdcSb || null;
-        if (!client) throw new Error('Sem conexão');
+        if (!client) {
+          if (typeof ensureSupabase === 'function') client = await ensureSupabase();
+        }
+        if (!client) throw new Error('Sem conexão com o banco (Supabase).');
 
         var fotoUrl = null;
         if (file) {
           fb('Enviando foto...', true);
-          try { fotoUrl = await uploadFoto(client, file); } catch (upE) {
-            console.warn(upE);
-            fb('Não enviou a foto; enviando só o texto...', true);
+          try {
+            fotoUrl = await uploadFoto(client, file);
+          } catch (upE) {
+            console.warn('Upload foto:', upE);
+            // Continua sem foto — não bloqueia o envio da pergunta
+            fb('Foto não enviada (bucket). Enviando só o texto...', true);
           }
         }
 
         var pergunta = '[' + assunto + '] ' + mensagem;
+        // Inclui nome/tel na pergunta caso o banco ainda não tenha as colunas
+        var perguntaCompleta = pergunta + '\n\n— ' + nome + ' | ' + tel;
 
-        // Mesma base do tira-dúvida (gestor vê na aba Tira-dúvidas)
-        var r1 = await client.from('tira_duvida').insert({
+        // Payload completo (schema atualizado)
+        var payload = {
           nome: nome,
           telefone: tel,
           pergunta: pergunta,
           foto_url: fotoUrl || null,
-          status: 'pendente'
-        });
-        if (r1.error) throw r1.error;
+          status: 'pendente',
+          resposta: ''  // coluna resposta existe e era NOT NULL no banco antigo
+        };
 
-        // Também como lead
+        var r1 = await client.from('tira_duvida').insert(payload);
+        if (r1.error) {
+          // Fallback se o banco ainda estiver no schema antigo (sem nome/telefone/status)
+          console.warn('Insert completo falhou, tentando schema mínimo:', r1.error);
+          var r2 = await client.from('tira_duvida').insert({
+            pergunta: perguntaCompleta,
+            foto_url: fotoUrl || null,
+            resposta: ''
+          });
+          if (r2.error) throw r2.error;
+        }
+
+        // Também como lead (se a tabela existir)
         try {
           await client.from('leads').insert({
             nome: nome,
@@ -746,7 +766,8 @@
         try { window.open('https://wa.me/5565999460391?text=' + textoWa, '_blank', 'noopener'); } catch (_) {}
       } catch (err) {
         console.error(err);
-        fb('Não foi possível enviar pelo site. Use o WhatsApp ao lado.', false);
+        var detalhe = (err && (err.message || err.error_description || err.msg)) ? String(err.message || err.error_description || err.msg) : '';
+        fb('Não foi possível enviar pelo site. ' + (detalhe ? detalhe + ' ' : '') + 'Use o WhatsApp ao lado.', false);
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar dúvida';

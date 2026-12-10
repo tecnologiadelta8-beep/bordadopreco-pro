@@ -103,11 +103,71 @@
     } catch (_) {}
   }
 
+  function isIOSDevice() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent || '')
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function isStandalonePwa() {
+    return window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+  }
+
   function pedirPermissaoNotificacao() {
     if (!('Notification' in window)) return;
     if (Notification.permission === 'default') {
       try { Notification.requestPermission(); } catch (_) {}
     }
+  }
+
+  /** Com explicação para iOS (precisa instalar na Tela de Início) */
+  function pedirPermissaoComAjuda() {
+    if (!('Notification' in window)) {
+      alert('Este navegador não suporta notificações web.');
+      return;
+    }
+    var perm = Notification.permission;
+    if (perm === 'granted') {
+      alert('Notificações já estão ativas neste aparelho.');
+      try {
+        new Notification('JDC Gestor', {
+          body: 'Avisos de pedidos e mensagens chegarão aqui.',
+          icon: 'icon-192.png'
+        });
+      } catch (_) {}
+      return;
+    }
+    if (isIOSDevice() && !isStandalonePwa()) {
+      alert(
+        'No iPhone/iPad as notificações só funcionam depois de instalar o app:\n\n' +
+        '1) Toque em Compartilhar (□↑)\n' +
+        '2) “Adicionar à Tela de Início”\n' +
+        '3) Abra o ícone JDC Gestor\n' +
+        '4) No menu do gestor, toque de novo em “Ativar notificações”\n\n' +
+        'Se ainda bloquear: Ajustes → JDC Gestor → Notificações → Permitir.'
+      );
+      return;
+    }
+    Notification.requestPermission().then(function (p) {
+      if (p === 'granted') {
+        alert('Notificações ativadas!');
+        try {
+          new Notification('JDC Gestor', {
+            body: 'Você receberá avisos de pedidos e mensagens.',
+            icon: 'icon-192.png'
+          });
+        } catch (_) {}
+      } else if (p === 'denied') {
+        alert(
+          'Permissão negada.\n\n' +
+          (isIOSDevice()
+            ? 'Ajustes → role até JDC Gestor → Notificações → Permitir.'
+            : 'No Chrome: ícone do cadeado na barra de endereço → Notificações → Permitir.')
+        );
+      }
+    }).catch(function () {
+      alert('Não foi possível pedir permissão de notificação.');
+    });
   }
 
   function marcarLida(id) {
@@ -237,12 +297,20 @@
       '<div class="jdc-notif-panel" id="jdc-notif-panel">' +
         '<div class="jdc-notif-panel-head">' +
           '<span><i class="fas fa-bell"></i> Avisos</span>' +
+          '<button type="button" id="jdc-notif-ativar-btn" style="margin-left:auto;font-size:0.72rem;padding:4px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;color:#0a1f4d;font-weight:600;">Ativar</button>' +
           '<button type="button" id="jdc-notif-clear">Limpar todas</button>' +
         '</div>' +
         '<div id="jdc-notif-lista"></div>' +
       '</div>';
     container.appendChild(wrap);
 
+    var btnAtivar = wrap.querySelector('#jdc-notif-ativar-btn');
+    if (btnAtivar) {
+      btnAtivar.addEventListener('click', function (e) {
+        e.stopPropagation();
+        pedirPermissaoComAjuda();
+      });
+    }
     var btn = wrap.querySelector('#jdc-notif-bell-btn');
     var panel = wrap.querySelector('#jdc-notif-panel');
     btn.addEventListener('click', function (e) {
@@ -443,6 +511,8 @@
     renderLista: renderLista,
     sincronizarDoBanco: sincronizarDoBanco,
     init: init,
+    pedirPermissaoComAjuda: pedirPermissaoComAjuda,
+    pedirPermissaoNotificacao: pedirPermissaoNotificacao,
     TIPOS: TIPOS
   };
 

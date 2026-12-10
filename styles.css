@@ -1794,8 +1794,36 @@ body.has-auth-banner {
     font-size: 0.8rem;
     padding: 8px 12px;
   }
+  /* Painel e área do cliente DEVEM aparecer no celular */
   .btn-area-gestor,
   .btn-area-cliente {
-    display: none;
+    display: inline-flex !important;
+    padding: 7px 12px;
+    font-size: 0.8rem;
   }
+  .auth-logged {
+    gap: 6px;
+  }
+  .header-actions {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 58%;
+  }
+  .btn-sair {
+    padding: 7px 10px;
+  }
+}
+
+/* Links do gestor injetados no menu hamburger */
+.nav .nav-link-gestor {
+  color: #f5c518 !important;
+  font-weight: 700;
+  border: 1px solid rgba(245,197,24,0.45);
+  border-radius: 10px;
+  padding: 10px 14px !important;
+  margin-top: 4px;
+}
+.nav .nav-link-gestor:hover {
+  background: rgba(245,197,24,0.15);
 }

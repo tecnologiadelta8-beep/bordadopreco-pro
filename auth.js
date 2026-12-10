@@ -283,8 +283,65 @@ function renderAuthBanner() {
 }
 
 // Inicializa UI de auth quando a página carregar
+function injectGestorLinksNoMenu() {
+  var nav = document.getElementById('nav');
+  if (!nav) return;
+  // limpa links antigos de sessão
+  nav.querySelectorAll('.nav-link-gestor, .nav-link-cliente, .nav-link-sessao').forEach(function (el) {
+    el.remove();
+  });
+  var session = null;
+  try { session = getSession(); } catch (e) {}
+  if (!session) return;
+
+  if (session.role === 'gestor') {
+    var a1 = document.createElement('a');
+    a1.href = 'admin.html';
+    a1.className = 'nav-link nav-link-gestor nav-link-sessao';
+    a1.innerHTML = '<i class="fas fa-tachometer-alt"></i> Painel do Gestor';
+    nav.appendChild(a1);
+
+    var a2 = document.createElement('a');
+    a2.href = 'admin-gestao.html';
+    a2.className = 'nav-link nav-link-gestor nav-link-sessao';
+    a2.innerHTML = '<i class="fas fa-cogs"></i> Gestão (pedidos, softwares)';
+    nav.appendChild(a2);
+
+    var a3 = document.createElement('a');
+    a3.href = 'admin-gestao.html?tab=pedidos';
+    a3.className = 'nav-link nav-link-gestor nav-link-sessao';
+    a3.innerHTML = '<i class="fas fa-shopping-cart"></i> Pedidos';
+    nav.appendChild(a3);
+
+    var a4 = document.createElement('button');
+    a4.type = 'button';
+    a4.className = 'nav-link nav-link-gestor nav-link-sessao';
+    a4.style.cssText = 'background:transparent;border:1px solid rgba(245,197,24,0.45);width:100%;text-align:left;cursor:pointer;';
+    a4.innerHTML = '<i class="fas fa-bell"></i> Ativar notificações';
+    a4.addEventListener('click', function () {
+      if (window.JdcNotif && JdcNotif.pedirPermissaoComAjuda) {
+        JdcNotif.pedirPermissaoComAjuda();
+      } else if (window.Notification && Notification.requestPermission) {
+        Notification.requestPermission().then(function (p) {
+          alert(p === 'granted'
+            ? 'Notificações ativadas neste aparelho.'
+            : 'Permissão negada. No iPhone: instale o app na Tela de Início e ative Avisos em Ajustes.');
+        });
+      }
+    });
+    nav.appendChild(a4);
+  } else {
+    var ac = document.createElement('a');
+    ac.href = 'download.html';
+    ac.className = 'nav-link nav-link-cliente nav-link-sessao';
+    ac.innerHTML = '<i class="fas fa-download"></i> Meus Downloads';
+    nav.appendChild(ac);
+  }
+}
+
 function initAuthUI() {
   renderAuthHeader('auth-area');
+  injectGestorLinksNoMenu();
   // Faixa verde desativada — o cabeçalho já mostra o login
   const oldBanner = document.getElementById('auth-banner');
   if (oldBanner) oldBanner.remove();

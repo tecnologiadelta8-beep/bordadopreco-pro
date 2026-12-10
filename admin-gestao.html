@@ -1693,6 +1693,7 @@
           } else if (st === 'liberado') {
             acoes += '<button class="btn-sm" onclick="marcarPedido(\'' + p.id + '\',\'pago\',\'' + nomeEsc + '\')">Voltar para pago</button> ';
           }
+          acoes += '<button class="btn-sm" title="Excluir pedido" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;" onclick="excluirPedido(\'' + p.id + '\',\'' + nomeEsc + '\',\'' + codEsc + '\')"><i class="fas fa-trash"></i></button> ';
 
           return '<tr>' +
             '<td style="font-size:0.85rem">' + dataStr + '</td>' +
@@ -1727,6 +1728,31 @@
         carregarPedidos();
       } catch (e) {
         alert('Erro ao atualizar: ' + (e.message || e));
+      }
+    };
+
+    window.excluirPedido = async function (id, nome, codigo) {
+      var rotulo = (codigo ? codigo + ' — ' : '') + (nome || id);
+      if (!confirm('Excluir definitivamente o pedido\n\n' + rotulo + '\n\nIsso remove o registro de pedidos_compra. Mensagens do chat desse pedido podem ficar órfãs.')) return;
+      if (!confirm('Confirma a exclusão? Não dá para desfazer.')) return;
+      try {
+        // tenta limpar mensagens do chat ligadas ao pedido
+        try {
+          await sb().from('pedido_mensagens').delete().eq('pedido_id', id);
+        } catch (eMsg) {}
+        const { error } = await sb().from('pedidos_compra').delete().eq('id', id);
+        if (error) {
+          alert('Erro ao excluir: ' + error.message);
+          return;
+        }
+        if (window.JdcNotif) JdcNotif.add('sistema', 'Pedido excluído', rotulo);
+        if (typeof fecharPedidoChat === 'function') {
+          try { fecharPedidoChat(); } catch (e2) {}
+        }
+        carregarPedidos();
+        showMsg('msg-pedidos', 'Pedido excluído.', true);
+      } catch (e) {
+        alert('Erro ao excluir: ' + (e.message || e));
       }
     };
 

@@ -295,6 +295,8 @@ function injectGestorLinksNoMenu() {
   if (!session) return;
 
   if (session.role === 'gestor') {
+    // Links só úteis no menu hamburger (mobile). No desktop ficam ocultos via CSS
+    // para não bagunçar o header ao reabrir o app já logado.
     var a1 = document.createElement('a');
     a1.href = 'admin.html';
     a1.className = 'nav-link nav-link-gestor nav-link-sessao';
@@ -304,7 +306,7 @@ function injectGestorLinksNoMenu() {
     var a2 = document.createElement('a');
     a2.href = 'admin-gestao.html';
     a2.className = 'nav-link nav-link-gestor nav-link-sessao';
-    a2.innerHTML = '<i class="fas fa-cogs"></i> Gestão (pedidos, softwares)';
+    a2.innerHTML = '<i class="fas fa-cogs"></i> Gestão';
     nav.appendChild(a2);
 
     var a3 = document.createElement('a');
@@ -316,7 +318,7 @@ function injectGestorLinksNoMenu() {
     var a4 = document.createElement('button');
     a4.type = 'button';
     a4.className = 'nav-link nav-link-gestor nav-link-sessao';
-    a4.style.cssText = 'background:transparent;border:1px solid rgba(245,197,24,0.45);width:100%;text-align:left;cursor:pointer;';
+    a4.style.cssText = 'background:transparent;cursor:pointer;font:inherit;';
     a4.innerHTML = '<i class="fas fa-bell"></i> Ativar notificações';
     a4.addEventListener('click', function () {
       if (window.JdcNotif && JdcNotif.pedirPermissaoComAjuda) {

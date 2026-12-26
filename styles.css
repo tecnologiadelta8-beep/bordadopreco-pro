@@ -1815,15 +1815,30 @@ body.has-auth-banner {
   }
 }
 
-/* Links do gestor injetados no menu hamburger */
-.nav .nav-link-gestor {
-  color: #f5c518 !important;
-  font-weight: 700;
-  border: 1px solid rgba(245,197,24,0.45);
-  border-radius: 10px;
-  padding: 10px 14px !important;
-  margin-top: 4px;
+/* Links do gestor/cliente injetados — só no menu mobile (hamburger).
+   No desktop o header já tem “Olá, Gestor” + botão Painel; mostrar os 4 cards
+   no menu horizontal estoura o layout ao reabrir logado. */
+.nav .nav-link-gestor,
+.nav .nav-link-cliente.nav-link-sessao {
+  display: none !important;
 }
-.nav .nav-link-gestor:hover {
-  background: rgba(245,197,24,0.15);
+
+@media (max-width: 768px) {
+  .nav .nav-link-gestor,
+  .nav .nav-link-cliente.nav-link-sessao {
+    display: block !important;
+    color: #f5c518 !important;
+    font-weight: 700;
+    border: 1px solid rgba(245,197,24,0.45);
+    border-radius: 10px;
+    padding: 10px 14px !important;
+    margin-top: 4px;
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .nav .nav-link-gestor:hover,
+  .nav .nav-link-cliente.nav-link-sessao:hover {
+    background: rgba(245,197,24,0.15);
+  }
 }

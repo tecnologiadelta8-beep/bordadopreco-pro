@@ -321,6 +321,15 @@
         <div id="como-conteudo"></div>
       </section>
 
+      <!-- Tutoriais em vídeo -->
+      <section class="sw-section" id="sec-videos" style="display:none;">
+        <h2><i class="fas fa-video"></i> Tutoriais em vídeo</h2>
+        <p style="color:#64748b;margin:0 0 16px;font-size:0.95rem;line-height:1.5;">
+          Assista as partes abaixo para aprender a usar o programa. Pode pausar e voltar quando quiser.
+        </p>
+        <div id="videos-conteudo" style="display:flex;flex-direction:column;gap:20px;"></div>
+      </section>
+
       <!-- Quero comprar -->
       <section class="sw-section" id="quero-comprar">
         <h2><i class="fas fa-shopping-cart"></i> Quero comprar</h2>
@@ -1002,6 +1011,54 @@
     }
   }
 
+  async function carregarVideosTutorial(softwareId) {
+    var sec = document.getElementById('sec-videos');
+    var box = document.getElementById('videos-conteudo');
+    if (!sec || !box || !softwareId) return;
+    sec.style.display = 'none';
+    box.innerHTML = '';
+    try {
+      var client = sb();
+      if (!client) return;
+      var res = await client
+        .from('software_videos')
+        .select('id, titulo, url_video, capa_url, url_youtube, ordem')
+        .eq('software_id', softwareId)
+        .order('ordem', { ascending: true });
+      if (res.error || !res.data || !res.data.length) return;
+      var html = res.data.map(function (v, i) {
+        var titulo = escapeHtml(v.titulo || ('Parte ' + (i + 1)));
+        var url = (v.url_video || '').trim();
+        if (!url) return '';
+        var yt = (v.url_youtube || '').trim();
+        var poster = (v.capa_url || '').trim();
+        var player =
+          '<video controls playsinline preload="metadata" ' +
+          'style="width:100%;max-height:480px;border-radius:12px;background:#0a1f4d;display:block;"' +
+          (poster ? ' poster="' + escapeHtml(poster) + '"' : '') +
+          '>' +
+          '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
+          'Seu navegador não reproduz este vídeo. <a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">Baixar / abrir</a>.' +
+          '</video>';
+        var ytLink = yt
+          ? '<p style="margin:8px 0 0;font-size:0.88rem;"><a href="' + escapeHtml(yt) + '" target="_blank" rel="noopener" style="color:#7c3aed;"><i class="fab fa-youtube"></i> Ver também no YouTube</a></p>'
+          : '';
+        return (
+          '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;">' +
+            '<h3 style="margin:0 0 10px;font-size:1.05rem;color:#0a1f4d;"><i class="fas fa-play-circle" style="color:#7c3aed;"></i> ' + titulo + '</h3>' +
+            player +
+            ytLink +
+          '</div>'
+        );
+      }).filter(Boolean).join('');
+      if (!html) return;
+      box.innerHTML = html;
+      sec.style.display = 'block';
+    } catch (e) {
+      console.warn('videos tutorial:', e);
+    }
+  }
+
   /**
    * Renderiza o LEIA-ME processado de forma estruturada.
    * Suporta:
@@ -1227,6 +1284,7 @@
     document.getElementById('conteudo').style.display = 'block';
     preencherUsuarioLogado();
     carregarDuvidas();
+    carregarVideosTutorial(data.id);
   }
 
   async function carregarDuvidas() {

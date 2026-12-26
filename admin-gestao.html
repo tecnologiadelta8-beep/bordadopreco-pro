@@ -322,6 +322,26 @@
         <small id="sw-arquivo-status" style="display:block;margin-top:6px;color:#64748b;font-size:0.8rem;"></small>
       </div>
 
+      <!-- BLOCO 5: VÍDEOS TUTORIAIS (até 5 partes) -->
+      <div class="bloco-cadastro" style="background:#fff;border:2px solid #7c3aed;border-radius:12px;padding:16px 18px;margin-bottom:16px;">
+        <h3 style="margin:0 0 8px;color:#0a1f4d;font-size:1rem;"><i class="fas fa-video"></i> 5. Vídeos tutoriais (opcional — até 5 partes)</h3>
+        <p style="font-size:0.85rem;color:#64748b;margin-bottom:10px;line-height:1.5;">
+          Envie MP4/WebM para o <strong>Cloudflare R2</strong>. O visitante assiste na página do software.
+          <br>
+          <strong>Tamanho:</strong> ideal até <strong>20&nbsp;MB</strong> por parte · máximo <strong>40&nbsp;MB</strong>
+          (seus ~15&nbsp;MB estão ótimos). Evite vídeos longos demais para não pesar no celular.
+          <br>
+          YouTube é <strong>opcional</strong> (só divulgação). O player principal é o arquivo no site.
+        </p>
+        <div id="sw-videos-lista" style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <button type="button" class="btn btn-primary" id="btn-add-video" onclick="adicionarSlotVideo()" style="background:#7c3aed;">
+            <i class="fas fa-plus"></i> Adicionar parte
+          </button>
+          <small id="sw-videos-status" style="color:#64748b;font-size:0.8rem;"></small>
+        </div>
+      </div>
+
       <input type="hidden" id="sw-edit-id" value="">
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;">
         <button class="btn btn-primary" id="btn-salvar-software" onclick="salvarSoftware()" style="font-size:1.05rem;padding:12px 24px;">
@@ -1071,6 +1091,9 @@
         }
       }
 
+      // Vídeos tutoriais já cadastrados
+      await carregarVideosDoSoftware(s.id);
+
       const btn = document.getElementById('btn-salvar-software');
       if (btn) btn.innerHTML = '<i class="fas fa-save"></i> Atualizar Software';
       const cancel = document.getElementById('btn-cancelar-edit');
@@ -1089,6 +1112,7 @@
       if (document.getElementById('sw-ordem')) document.getElementById('sw-ordem').value = '1';
       const prev = document.getElementById('sw-foto-preview');
       if (prev) prev.style.display = 'none';
+      limparVideosSlots();
       const btn = document.getElementById('btn-salvar-software');
       if (btn) btn.innerHTML = '<i class="fas fa-plus"></i> Salvar Software';
       const cancel = document.getElementById('btn-cancelar-edit');
@@ -1137,6 +1161,258 @@
             'Confira o CORS do bucket e as chaves. Você ainda pode colar a URL manualmente.';
           status.style.color = '#b91c1c';
         }
+      }
+    }
+
+    // ===== Vídeos tutoriais por software (máx. 5 · 40 MB) =====
+    var SW_VIDEO_MAX = 5;
+    var SW_VIDEO_MAX_BYTES = 40 * 1024 * 1024; // 40 MB
+    var SW_VIDEO_IDEAL_MB = 20;
+    window._swVideos = []; // { id?, titulo, url_video, capa_url, url_youtube, ordem, _file?, _uploading? }
+
+    function formatBytes(n) {
+      if (!n && n !== 0) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function renderVideosSlots() {
+      var box = document.getElementById('sw-videos-lista');
+      if (!box) return;
+      var list = window._swVideos || [];
+      if (!list.length) {
+        box.innerHTML = '<p style="margin:0;color:#94a3b8;font-size:0.88rem;">Nenhuma parte ainda. Clique em “Adicionar parte”.</p>';
+        return;
+      }
+      box.innerHTML = list.map(function (v, i) {
+        var ordem = i + 1;
+        var temUrl = !!(v.url_video && String(v.url_video).trim());
+        var statusTxt = v._uploading
+          ? '<span style="color:#7c3aed;">Enviando para o R2...</span>'
+          : (temUrl
+            ? '<span style="color:#166534;">✓ Vídeo pronto</span>' + (v._sizeLabel ? ' · ' + v._sizeLabel : '')
+            : '<span style="color:#b45309;">Selecione o arquivo MP4/WebM</span>');
+        return (
+          '<div class="sw-video-slot" data-idx="' + i + '" style="border:1px solid #e9d5ff;background:#faf5ff;border-radius:10px;padding:12px 14px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+              '<strong style="color:#5b21b6;font-size:0.9rem;">Parte ' + ordem + '</strong>' +
+              '<button type="button" class="btn" onclick="removerSlotVideo(' + i + ')" style="padding:4px 10px;font-size:0.8rem;background:#fee2e2;color:#b91c1c;">' +
+                '<i class="fas fa-trash"></i> Remover</button>' +
+            '</div>' +
+            '<div class="form-grid" style="margin:0;">' +
+              '<div class="full">' +
+                '<label>Título da parte</label>' +
+                '<input type="text" value="' + String(v.titulo || ('Parte ' + ordem)).replace(/"/g, '&quot;') + '" ' +
+                  'oninput="atualizarCampoVideo(' + i + ',\'titulo\',this.value)" placeholder="Ex: Parte ' + ordem + ' — Instalação">' +
+              '</div>' +
+              '<div class="full">' +
+                '<label>Arquivo de vídeo (MP4 ou WebM)</label>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+                  '<input type="file" accept="video/mp4,video/webm,.mp4,.webm" style="flex:1;min-width:180px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;" ' +
+                    'onchange="onEscolherArquivoVideo(' + i + ', this)">' +
+                  (temUrl
+                    ? '<a href="' + String(v.url_video).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" style="font-size:0.85rem;color:#7c3aed;">Abrir vídeo</a>'
+                    : '') +
+                '</div>' +
+                '<small style="display:block;margin-top:4px;font-size:0.78rem;color:#64748b;">' + statusTxt + '</small>' +
+              '</div>' +
+              '<div class="full">' +
+                '<label>URL do vídeo (preenchida após enviar, ou cole se já estiver no R2)</label>' +
+                '<input type="url" value="' + String(v.url_video || '').replace(/"/g, '&quot;') + '" ' +
+                  'oninput="atualizarCampoVideo(' + i + ',\'url_video\',this.value)" placeholder="https://...r2.dev/tutoriais/...">' +
+              '</div>' +
+              '<div class="full">' +
+                '<label>Link YouTube (opcional — só divulgação)</label>' +
+                '<input type="url" value="' + String(v.url_youtube || '').replace(/"/g, '&quot;') + '" ' +
+                  'oninput="atualizarCampoVideo(' + i + ',\'url_youtube\',this.value)" placeholder="https://youtu.be/... (opcional)">' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+      var btnAdd = document.getElementById('btn-add-video');
+      if (btnAdd) btnAdd.style.display = list.length >= SW_VIDEO_MAX ? 'none' : 'inline-flex';
+    }
+
+    function adicionarSlotVideo() {
+      var list = window._swVideos || [];
+      if (list.length >= SW_VIDEO_MAX) {
+        showMsg('msg-softwares', 'Máximo de ' + SW_VIDEO_MAX + ' partes por software.', false);
+        return;
+      }
+      list.push({
+        titulo: 'Parte ' + (list.length + 1),
+        url_video: '',
+        capa_url: '',
+        url_youtube: '',
+        ordem: list.length + 1
+      });
+      window._swVideos = list;
+      renderVideosSlots();
+    }
+
+    function removerSlotVideo(idx) {
+      var list = window._swVideos || [];
+      list.splice(idx, 1);
+      list.forEach(function (v, i) { v.ordem = i + 1; });
+      window._swVideos = list;
+      renderVideosSlots();
+    }
+
+    function atualizarCampoVideo(idx, campo, valor) {
+      if (!window._swVideos || !window._swVideos[idx]) return;
+      window._swVideos[idx][campo] = valor;
+    }
+
+    async function onEscolherArquivoVideo(idx, input) {
+      var list = window._swVideos || [];
+      if (!list[idx] || !input || !input.files || !input.files[0]) return;
+      var file = input.files[0];
+      var statusEl = document.getElementById('sw-videos-status');
+      var tipoOk = (file.type === 'video/mp4' || file.type === 'video/webm' ||
+        /\.mp4$/i.test(file.name) || /\.webm$/i.test(file.name));
+      if (!tipoOk) {
+        showMsg('msg-softwares', 'Use apenas MP4 ou WebM.', false);
+        input.value = '';
+        return;
+      }
+      if (file.size > SW_VIDEO_MAX_BYTES) {
+        showMsg('msg-softwares',
+          'Arquivo com ' + formatBytes(file.size) + '. Máximo permitido: 40 MB. Comprima o vídeo (ideal até ' + SW_VIDEO_IDEAL_MB + ' MB).',
+          false);
+        input.value = '';
+        return;
+      }
+      if (file.size > SW_VIDEO_IDEAL_MB * 1024 * 1024) {
+        if (statusEl) {
+          statusEl.textContent = 'Aviso: ' + formatBytes(file.size) + ' (acima do ideal de ' + SW_VIDEO_IDEAL_MB + ' MB). Ainda será enviado.';
+          statusEl.style.color = '#b45309';
+        }
+      }
+      if (typeof uploadToR2 !== 'function') {
+        showMsg('msg-softwares', 'R2 não configurado. Verifique r2-config.js.', false);
+        return;
+      }
+      list[idx]._uploading = true;
+      list[idx]._sizeLabel = formatBytes(file.size);
+      renderVideosSlots();
+      if (statusEl) {
+        statusEl.textContent = 'Enviando parte ' + (idx + 1) + ' (' + formatBytes(file.size) + ')...';
+        statusEl.style.color = '#7c3aed';
+      }
+      var ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
+      if (ext !== 'mp4' && ext !== 'webm') ext = 'mp4';
+      var path = 'tutoriais/' + Date.now() + '-p' + (idx + 1) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      var contentType = ext === 'webm' ? 'video/webm' : 'video/mp4';
+      try {
+        var publicUrl = await uploadToR2(file, path, contentType);
+        list[idx].url_video = publicUrl;
+        list[idx]._uploading = false;
+        list[idx]._sizeLabel = formatBytes(file.size);
+        window._swVideos = list;
+        renderVideosSlots();
+        if (statusEl) {
+          statusEl.textContent = 'Parte ' + (idx + 1) + ' enviada (' + formatBytes(file.size) + '). Salve o software para gravar.';
+          statusEl.style.color = '#166534';
+        }
+      } catch (e) {
+        console.error(e);
+        list[idx]._uploading = false;
+        window._swVideos = list;
+        renderVideosSlots();
+        if (statusEl) {
+          statusEl.innerHTML = 'Falha no R2: <code>' + (e.message || e) + '</code>';
+          statusEl.style.color = '#b91c1c';
+        }
+        showMsg('msg-softwares', 'Falha ao enviar vídeo: ' + (e.message || e), false);
+      }
+    }
+
+    async function carregarVideosDoSoftware(softwareId) {
+      window._swVideos = [];
+      renderVideosSlots();
+      if (!softwareId) return;
+      var statusEl = document.getElementById('sw-videos-status');
+      try {
+        var res = await sb()
+          .from('software_videos')
+          .select('id, titulo, url_video, capa_url, url_youtube, ordem')
+          .eq('software_id', softwareId)
+          .order('ordem', { ascending: true });
+        if (res.error) {
+          // Tabela pode ainda não existir
+          if (statusEl) {
+            statusEl.textContent = 'Vídeos: rode o SQL sql-software-videos.sql no Supabase se ainda não rodou.';
+            statusEl.style.color = '#b45309';
+          }
+          return;
+        }
+        window._swVideos = (res.data || []).map(function (row, i) {
+          return {
+            id: row.id,
+            titulo: row.titulo || ('Parte ' + (i + 1)),
+            url_video: row.url_video || '',
+            capa_url: row.capa_url || '',
+            url_youtube: row.url_youtube || '',
+            ordem: row.ordem != null ? row.ordem : (i + 1)
+          };
+        });
+        renderVideosSlots();
+        if (statusEl) {
+          statusEl.textContent = window._swVideos.length
+            ? (window._swVideos.length + ' parte(s) carregada(s).')
+            : '';
+          statusEl.style.color = '#64748b';
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    async function salvarVideosDoSoftware(softwareId) {
+      if (!softwareId) return;
+      var list = window._swVideos || [];
+      // Remove os antigos e reinsere (simples e confiável para até 5 itens)
+      var del = await sb().from('software_videos').delete().eq('software_id', softwareId);
+      if (del.error) {
+        // Se a tabela não existe, avisa mas não quebra o cadastro do software
+        console.warn('software_videos delete:', del.error);
+        if (/relation|does not exist|schema cache/i.test(String(del.error.message || ''))) {
+          showMsg('msg-softwares',
+            'Software salvo, mas a tabela de vídeos ainda não existe. Rode sql-software-videos.sql no Supabase.',
+            false);
+          return;
+        }
+        throw del.error;
+      }
+      var rows = list
+        .filter(function (v) { return v.url_video && String(v.url_video).trim(); })
+        .map(function (v, i) {
+          return {
+            software_id: softwareId,
+            titulo: (v.titulo && String(v.titulo).trim()) || ('Parte ' + (i + 1)),
+            url_video: String(v.url_video).trim(),
+            capa_url: (v.capa_url && String(v.capa_url).trim()) || null,
+            url_youtube: (v.url_youtube && String(v.url_youtube).trim()) || null,
+            ordem: i + 1
+          };
+        });
+      if (!rows.length) return;
+      var ins = await sb().from('software_videos').insert(rows);
+      if (ins.error) {
+        console.warn('software_videos insert:', ins.error);
+        showMsg('msg-softwares', 'Software salvo, mas falhou ao gravar vídeos: ' + ins.error.message, false);
+      }
+    }
+
+    function limparVideosSlots() {
+      window._swVideos = [];
+      renderVideosSlots();
+      var statusEl = document.getElementById('sw-videos-status');
+      if (statusEl) {
+        statusEl.textContent = '';
+        statusEl.style.color = '#64748b';
       }
     }
 
@@ -1203,6 +1479,14 @@
         await vincularInstaladorOpcional(softwareId, nome);
       } catch (e) {
         console.warn('Instalador opcional:', e);
+      }
+
+      // Vídeos tutoriais (até 5 partes)
+      try {
+        await salvarVideosDoSoftware(softwareId);
+      } catch (eVid) {
+        console.warn('Vídeos tutoriais:', eVid);
+        showMsg('msg-softwares', 'Software salvo, mas houve erro ao gravar vídeos: ' + (eVid.message || eVid), false);
       }
 
       cancelarEdicaoSoftware();
@@ -2327,6 +2611,7 @@
       try {
         await carregarSoftwares();
         clearTimeout(travou);
+        try { limparVideosSlots(); } catch (e) { console.warn(e); }
         try { await carregarLicencas(); } catch (e) { console.warn(e); }
         try { await carregarDownloads(); } catch (e) { console.warn(e); }
         try { await carregarClientes(); } catch (e) { console.warn(e); }

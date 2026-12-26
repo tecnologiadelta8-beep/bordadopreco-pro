@@ -305,6 +305,9 @@
             <button type="button" class="btn btn-secondary" id="btn-interesse" style="border-color:#0a1f4d;color:#0a1f4d;">
               <i class="fas fa-hand-point-right"></i> Tenho interesse
             </button>
+            <a href="#sec-videos" class="btn btn-outline" id="btn-ver-tutoriais" style="display:none;border-color:#7c3aed;color:#7c3aed;">
+              <i class="fas fa-video"></i> Ver tutoriais
+            </a>
             <a href="#tira-duvidas" class="btn btn-outline">
               <i class="fas fa-comments"></i> Tira-dúvidas
             </a>
@@ -315,19 +318,19 @@
         </div>
       </div>
 
-      <!-- Como funciona -->
-      <section class="sw-section" id="sec-como">
-        <h2><i class="fas fa-list-ol"></i> Como funciona</h2>
-        <div id="como-conteudo"></div>
-      </section>
-
-      <!-- Tutoriais em vídeo -->
+      <!-- Tutoriais em vídeo (logo após a capa, para aparecer sem rolar até o fim) -->
       <section class="sw-section" id="sec-videos" style="display:none;">
         <h2><i class="fas fa-video"></i> Tutoriais em vídeo</h2>
         <p style="color:#64748b;margin:0 0 16px;font-size:0.95rem;line-height:1.5;">
           Assista as partes abaixo para aprender a usar o programa. Pode pausar e voltar quando quiser.
         </p>
         <div id="videos-conteudo" style="display:flex;flex-direction:column;gap:20px;"></div>
+      </section>
+
+      <!-- Como funciona -->
+      <section class="sw-section" id="sec-como">
+        <h2><i class="fas fa-list-ol"></i> Como funciona</h2>
+        <div id="como-conteudo"></div>
       </section>
 
       <!-- Quero comprar -->
@@ -1014,8 +1017,10 @@
   async function carregarVideosTutorial(softwareId) {
     var sec = document.getElementById('sec-videos');
     var box = document.getElementById('videos-conteudo');
+    var btnTut = document.getElementById('btn-ver-tutoriais');
     if (!sec || !box || !softwareId) return;
     sec.style.display = 'none';
+    if (btnTut) btnTut.style.display = 'none';
     box.innerHTML = '';
     try {
       var client = sb();
@@ -1054,6 +1059,7 @@
       if (!html) return;
       box.innerHTML = html;
       sec.style.display = 'block';
+      if (btnTut) btnTut.style.display = 'inline-flex';
     } catch (e) {
       console.warn('videos tutorial:', e);
     }
